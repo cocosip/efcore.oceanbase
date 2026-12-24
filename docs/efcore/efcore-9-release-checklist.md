@@ -11,7 +11,8 @@ Prepared 2026-12-24 against published OceanBaseConnector 0.5.1. The package keep
 dependency range and net9.0 asset. Connector 0.5.1 has no public API change or EF-scope feature
 addition, so Provider runtime code is unchanged from 9.0.1. Runtime and design-time configuration
 retain the Connector 0.5.0 CompatibilityMode contract; the package guide owns migration
-instructions. No Connector source or CI workflow changes are needed.
+instructions. Connector source is unchanged; the CI workflow now retains TRX results when Release
+tests fail.
 
 Verification was completed on 2026-12-24 on Windows x64 (SDK 10.0.403, runtime 9.0.22) against the
 direct OceanBase 4.4.2.2 endpoint from the deployment manual with TLS Mode=Required, Pooling=false
@@ -20,8 +21,9 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
 
 - Release solution: 7,031 passed, 16 existing Specification skips, 0 failed; resolved Connector 0.5.1
   and bounded-major crypto packages Pkcs/Xml 9.0.23 after audited restore.
-- Package: `Sharp.OceanBase.EntityFrameworkCore` 9.0.2 passed `Verify-Package.ps1`; local candidate
-  SHA-256 `A90EF7FC867FD6558611FF22E7BADC334B4B034B7EFF7B67F58E153C9C5A0677`. Isolated PackageConsumer
+- Package: `Sharp.OceanBase.EntityFrameworkCore` 9.0.2 passed `Verify-Package.ps1`. Tag `v9.0.2`
+  published NuGet package `9.0.2` from `63cbab45328f4a2ba519825b64b1173f34eb5549`; downloaded package
+  SHA-256 `930B2D4F3620CB827F188E1DF1B1EAFC8EE4DADD93C92FAA228B941CA8570BAE`. Isolated PackageConsumer
   passed on EF 9.0.23; EF 9.0.0 fails in the current .NET 9 runtime expression interpreter with
   `ReadOnlySpan<int>` generic constraints, reproduced with published 9.0.1 plus Connector 0.5.0 and
   recorded as a baseline limitation, not a pass. The consumer defaults now pin Provider 9.0.2 and
@@ -36,8 +38,8 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
   relational classes still hit intermittent Oracle socket/timeout resets at varying types (best
   complete runs 71/72 and 79/80). Those environment limits are not counted as passes.
 - Cleanup: final catalog scan found 0 MySQL EFT tables and 0 Oracle EFT tables/sequences.
-- Boundaries: local Windows candidates only; Linux CI, proxy, HA, VerifyFull trust-chain/mTLS and
-  NuGet publication remain unverified. Evidence is under `artifacts/connector-051/`.
+- Boundaries: branch CI passed on Windows and Linux; tag verification and NuGet publication passed.
+  Proxy, HA and VerifyFull trust-chain/mTLS remain unverified. Evidence is under `artifacts/connector-051/`.
 
 ## Target and branch
 
@@ -55,16 +57,16 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
 
 | Gate | State | Required branch evidence |
 | --- | --- | --- |
-| R-01 Dependency and source identity | Local candidate passed; final revision pending | Candidate resolves Connector 0.5.1. Repack and verify the final release revision before publication. |
+| R-01 Dependency and source identity | Final revision verified and published | Published 9.0.2 package records commit `63cbab45328f4a2ba519825b64b1173f34eb5549`, resolves Connector 0.5.1 and passes nuspec/asset checks. |
 | R-02 Local and relational specifications | Local candidate passed | Release suite passed 7,031 tests with 16 existing specification skips and 0 failures; resolved Connector 0.5.1. |
 | R-03 Live database | Partially passed; environment limits recorded | Both modes and TLS Required were exercised; all samples pass. 64 MySQL collation-bound cases and intermittent Oracle socket timeouts remain environmental boundaries, not counted as passes. |
-| R-04 Package compatibility | Local EF 9.0.23 passed; floor baseline limitation | Candidate package passed nuspec/asset/revision and isolated 9.0.23 consumer. EF 9.0.0 fails identically on published 9.0.1/Connector 0.5.0 in this runtime; retain as open floor evidence. |
+| R-04 Package compatibility | Published; EF 9.0.23 passed, floor baseline limitation | Tag verification passed `Verify-Package.ps1` and isolated 9.0.23 consumer; NuGet lists 9.0.2 with the expected range and Connector 0.5.1 dependency. EF 9.0.0 fails identically on published 9.0.1/Connector 0.5.0 in this runtime; retain as open floor evidence. |
 | R-05 Migrations, scaffolding and code generation | Local candidate passed for 9.0.23 tooling | Verify-Tooling and both-mode migration samples pass. Broader historical tooling evidence below remains distinct. |
-| R-06 Platform and CI | Patch CI pending | Run branch CI tests and package validation on the intended Windows and Linux runners. Record separately any platform exclusions or manual acceptance. |
+| R-06 Platform and CI | Branch CI and tag verification passed | Branch run 51547346664 passed Ubuntu and Windows verification; tag run 51548852549 passed Windows verification, package checks, isolated consumer and publish. |
 | R-07 Deployment and compatibility modes | Partially passed: direct TLS Required | Direct OceanBase 4.4.2.2 MySQL/Oracle profiles were exercised with TLS Mode=Required and documented permissions. VerifyFull trust-chain/mTLS, proxy and HA remain excluded. |
-| R-08 Review | Patch review pending | Review EF9 API adaptations, SQL and parameter behavior, data and key propagation, migration/retry semantics and mapping boundaries. Reconcile supported package documentation with the feature and gap matrices. |
-| R-09 Sensitive data and database cleanup | Local cleanup passed; final scan pending | Credentials remained in User Secrets and were restored. Final test-owned catalog counts are zero MySQL and Oracle EFT objects. |
-| R-10 Publication | Patch publication pending authorization | Confirm package availability on the intended feed, verify candidate provenance and get release authorization. Publish only for the matching release tag under the repository policy. |
+| R-08 Review | Patch review recorded | Maintenance diff is limited to Connector/version metadata, consumer defaults, crypto ranges, CI failure diagnostics, README/license material and acceptance records; no Provider runtime changes. Existing EF9 compatibility evidence remains recorded below. |
+| R-09 Sensitive data and database cleanup | Local cleanup verified | Credentials remained in User Secrets and were restored. Final test-owned catalog counts are zero MySQL and Oracle EFT objects; no live writes followed. |
+| R-10 Publication | Published with user authorization | Annotated tag `v9.0.2` targets `63cbab4`; branch and tag checks passed; GitHub Actions run 51548852549 pushed to NuGet.org and NuGet flat-container lists 9.0.2. |
 
 ## Recording results
 
