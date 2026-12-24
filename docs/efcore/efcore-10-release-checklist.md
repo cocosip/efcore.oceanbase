@@ -18,7 +18,8 @@ Prepared 2026-12-24 against published OceanBaseConnector 0.5.1. The package keep
 dependency range and net10.0 asset. Connector 0.5.1 has no public API change or EF-scope feature
 addition, so Provider runtime code is unchanged from 10.0.1. Runtime and design-time configuration
 retain the Connector 0.5.0 CompatibilityMode contract; the package guide owns migration
-instructions. No Connector source or CI workflow changes are needed.
+instructions. Connector source is unchanged; the CI workflow now retains TRX results when Release
+tests fail.
 
 Verification was completed on 2026-12-24 on Windows x64 (SDK 10.0.403, runtime 10.0.14) against the
 direct OceanBase 4.4.2.2 endpoint from the deployment manual with TLS Mode=Required, Pooling=false
@@ -28,8 +29,9 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
 - Release solution: 7,021 passed, 16 existing Specification skips, 0 failed; resolved Connector 0.5.1
   and bounded-major crypto packages Pkcs/Xml 10.0.16 after audited restore.
 - Package: `Sharp.OceanBase.EntityFrameworkCore` 10.0.2 passed `Verify-Package.ps1` (nuspec,
-  net10.0 asset, EF range, Connector 0.5.1, source revision); local candidate SHA-256
-  `6529DAF78EBDF3CFBB520757E05909C92B90A9F951F99704F7E62C022B027A48`. Isolated PackageConsumer
+  net10.0 asset, EF range, Connector 0.5.1, source revision). Tag `v10.0.2` published NuGet package
+  `10.0.2` from `9b012be24317f39a65bf33662cdd8f55e765ae0a`; downloaded package SHA-256
+  `C60C2E06FECAEF40B1B962FF0261BFA781B7F09F4AA4F25D5E675F1265A40EF8`. Isolated PackageConsumer
   passed on EF 10.0.0 and 10.0.16; its defaults now pin Provider 10.0.2 and EF 10.0.16, and a
   tag-workflow-style restore/run passed. Verify-Tooling passed on EF 10.0.0 and 10.0.14.
 - Samples: FeatureProbe passed 24/24 offline DDL, 24/24 live async and 24/24 live sync. The
@@ -42,8 +44,8 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
   across retries). Those environment limits are not counted as passes.
 - Cleanup: final catalog scan found 0 MySQL EFT tables and 0 Oracle EFT tables/sequences. Earlier
   test-owned leftovers were dropped by exact name; no namespace or prefix cleanup was performed.
-- Boundaries: local Windows candidates only; Linux CI, proxy, HA, VerifyFull trust-chain/mTLS and
-  NuGet publication remain unverified. Evidence is under `artifacts/connector-051/`.
+- Boundaries: branch CI passed on Windows and Linux; tag verification and NuGet publication passed.
+  Proxy, HA and VerifyFull trust-chain/mTLS remain unverified. Evidence is under `artifacts/connector-051/`.
 
 ## Acceptance states and completion criteria
 
@@ -58,16 +60,16 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
 
 | Gate | State | Current evidence / remaining conditions |
 | --- | --- | --- |
-| R-01 Dependency and source identity | Local candidate passed; final revision pending | Candidate resolves Connector 0.5.1 and passed source/package checks. Repack and verify the final release revision before publication |
+| R-01 Dependency and source identity | Final revision verified and published | Published 10.0.2 package records commit `9b012be24317f39a65bf33662cdd8f55e765ae0a`, resolves Connector 0.5.1 and passes nuspec/asset checks |
 | R-02 Local / TST-01 | Local candidate passed | Release suite passed 7,021 tests with 16 existing specification skips and 0 failures; this is not the complete upstream runtime specification suite |
 | R-03 Live database / TST-02 | Partially passed; environment limits recorded | Both modes and TLS Required were exercised. Samples pass; 64 MySQL collation-bound cases and intermittent Oracle relational socket timeouts remain open environmental boundaries |
-| R-04 PKG-01..04 | Local candidate passed; publication pending | Nuspec/asset/revision and isolated package consumers on EF 10.0.0/10.0.16 pass. Final feed publication and hosted checks remain |
+| R-04 PKG-01..04 | Published; hosted checks passed | Tag verification passed `Verify-Package.ps1` and the isolated PackageConsumer on EF 10.0.16; NuGet lists 10.0.2 and its nuspec has the expected range and Connector 0.5.1 dependency. Local EF 10.0.0 consumer also passed |
 | R-05 Tooling / DEF-01/02/08 | Local candidate passed; NativeAOT boundary unchanged | Verify-Tooling passes on EF 10.0.0 and 10.0.14; live metadata/scaffolding checks pass. Historical NativeAOT remains limited to its recorded Windows profile |
-| R-06 Platforms | Patch CI pending | Current Windows source/package checks pass. Linux final-revision publication/CI is explicitly excluded by the user. Historical cross-platform CI is not evidence for this revision |
+| R-06 Platforms | Branch CI and publication passed | Branch run 51547346667 passed Ubuntu and Windows verification; tag run 51548852452 passed Windows verification, package checks and publish. Runtime deployment acceptance remains Windows x64 as recorded |
 | R-07 Environment / REL-01 | Partially passed: direct TLS Required | Both modes were exercised on direct OceanBase 4.4.2.2 with TLS Mode=Required. VerifyFull trust-chain/mTLS, proxy, HA and distributed ambient transactions remain excluded |
-| R-08 Review / REL-02 | Patch review pending | Independent reviews cover the computed-column fix, equivalent EF-patch mappings, connection probes, added native contracts, README and final evidence/scope. Initial findings were corrected and re-reviewed; no unresolved Critical/Important issue remains |
-| R-09 Sensitive information/cleanup | Local cleanup passed; final scan pending | Secrets were restored and final test-owned catalog counts are zero MySQL and Oracle EFT objects. No global/prefix deletion or zero-object global result is claimed |
-| R-10 Release operations | Patch publication pending authorization | No tag, push or publication is authorized. Package major/dependency ranges and README scope are aligned. Local acceptance commits do not authorize release operations; a validation package is not a published release |
+| R-08 Review / REL-02 | Patch review recorded | Maintenance diff is limited to Connector/version metadata, consumer defaults, crypto ranges, CI failure diagnostics, README/license material and acceptance records; no Provider runtime changes. Existing historical review findings remain recorded |
+| R-09 Sensitive information/cleanup | Local cleanup verified | Secrets were restored and final test-owned catalog counts are zero MySQL and Oracle EFT objects; no live writes followed. No global/prefix deletion or zero-object global result is claimed |
+| R-10 Release operations | Published with user authorization | Annotated tag `v10.0.2` targets `9b012be`; branch and tag checks passed; GitHub Actions run 51548852452 pushed to NuGet.org and NuGet flat-container lists 10.0.2 |
 
 ## Historical initial stable release preparation
 

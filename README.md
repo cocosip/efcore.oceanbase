@@ -32,14 +32,13 @@ dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.2
 | 9 | 9.0.2 | `net9.0` | `[9.0.0,10.0.0)` | `efcore/9.0` |
 | 8 | 8.0.2 | `net8.0` | `[8.0.0,9.0.0)` | `efcore/8.0` |
 
-The table lists the next maintenance versions; 8.0.0, 9.0.0 and 10.0.0, followed by 8.0.1, 9.0.1 and 10.0.1,
-are already published on NuGet.org.
+The table lists the current maintenance versions; all three are published on NuGet.org.
 Match the package major to the application's EF Core major;
 `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and
 `OceanBaseConnector` 0.5.1 or later are package dependencies. Each release branch records its own
 acceptance evidence — see [version support](docs/efcore/version-support-matrix.md).
 
-The next maintenance releases use the Connector 0.5.0 `CompatibilityMode` configuration API
+The maintenance releases use the Connector 0.5.0 `CompatibilityMode` configuration API
 (with a minimum package version of 0.5.1).
 See the [upgrade notes](src/OceanBase.EntityFrameworkCore/README.md#upgrade-from-800-900-or-1000)
 before updating an application or its connection strings.
