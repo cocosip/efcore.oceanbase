@@ -1,10 +1,20 @@
 # Sharp.OceanBase.EntityFrameworkCore
 
+[![CI/CD](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml/badge.svg?branch=efcore%2F10.0)](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml)
+[![NuGet](https://img.shields.io/nuget/v/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/cocosip/efcore.oceanbase/blob/efcore/10.0/LICENSE)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://github.com/cocosip/efcore.oceanbase/tree/efcore/10.0)
+
 Entity Framework Core provider for OceanBase MySQL and Oracle compatibility modes. The provider runs
 on the managed [OceanBaseConnector](https://www.nuget.org/packages/OceanBaseConnector) ADO.NET driver
 and implements EF Core relational behavior: modeling, LINQ translation, writes, transactions, schema
 creation, migrations and reverse engineering.
 
+Repository: [cocosip/efcore.oceanbase](https://github.com/cocosip/efcore.oceanbase) ·
+Package: [Sharp.OceanBase.EntityFrameworkCore](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+
+- [Packages](#packages)
 - [Install](#install)
 - [Upgrade from 8.0.0, 9.0.0 or 10.0.0](#upgrade-from-800-900-or-1000)
 - [Requirements](#requirements)
@@ -21,26 +31,29 @@ creation, migrations and reverse engineering.
 - [Known limitations](#known-limitations)
 - [Documentation](#documentation)
 
+## Packages
+
+| Package | Version | Target framework | Purpose |
+| --- | --- | --- | --- |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 10.0.2](https://img.shields.io/badge/NuGet-10.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net10.0` | EF Core 10 provider for OceanBase MySQL and Oracle compatibility modes. |
+
+`Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and `OceanBaseConnector`
+(0.5.1 or later) are package dependencies. Match the package major to the application's EF Core major;
+the bounded EF range accepts its patch updates without pinning one patch version. Other EF Core lines
+have their own packages on the corresponding release branches; see [version support](../../docs/efcore/version-support-matrix.md).
+
 ## Install
 
 ```shell
-dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.1
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.2
 dotnet add package Microsoft.EntityFrameworkCore.Design # migrations, scaffolding, bundles; match the EF Core patch
 ```
 
-| Package version | Target framework | EF Core dependency | Minimum runtime |
-| --- | --- | --- | --- |
-| 10.0.1 | `net10.0` | `[10.0.0,11.0.0)` | .NET 10 |
-| 9.0.1 | `net9.0` | `[9.0.0,10.0.0)` | .NET 9 |
-| 8.0.1 | `net8.0` | `[8.0.0,9.0.0)` | .NET 8 |
-
-`Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and `OceanBaseConnector`
-(0.5.0 or later) are package dependencies. Match the package major to the application's EF Core major;
-the bounded EF range accepts its patch updates without pinning one patch version.
-
 ## Upgrade from 8.0.0, 9.0.0 or 10.0.0
 
-The 8.0.1, 9.0.1 and 10.0.1 maintenance releases rebuild against OceanBaseConnector 0.5.0.
+The 8.0.2, 9.0.2 and 10.0.2 maintenance releases rebuild against OceanBaseConnector 0.5.1.
+The preceding 8.0.1, 9.0.1 and 10.0.1 maintenance releases migrated to Connector 0.5.0 and introduced
+the following compatibility contract.
 Replace the old `ExpectedMode` connection-string keyword and builder property with
 `CompatibilityMode`; the old keyword is rejected by the Connector. Replace a null builder mode
 with `OceanBaseConnector.OceanBaseCompatibilityMode.Auto` or omit the option. Rebuild applications
@@ -58,7 +71,8 @@ detected mode conflicts still reject. Reverse engineering requires `Compatibilit
 - An OceanBase tenant in MySQL or Oracle compatibility mode. Upstream MySQL Server and Oracle Database
   behavior alone does not establish support; check the target OceanBase version's own documentation.
 - A direct connection. Locally tested evidence covers OceanBase 4.4.2.2, Windows x64, ordinary direct
-  connections with TLS disabled; Linux, TLS and HA deployments need their own acceptance.
+  connections with TLS Disabled and TLS Mode=Required. VerifyFull trust-chain/mTLS, Linux, proxy and
+  HA deployments need their own acceptance.
 - Connection strings, authentication, TLS and pooling are Connector configuration. The provider selects
   the tenant mode and validates it; it does not replace the Connector's connection handling.
 
@@ -298,7 +312,7 @@ Short list; each item's scope, owner and closure condition is in the
 [gap inventory](../../docs/efcore/efcore-10-gap-matrix.md):
 
 - Extended deployments (Proxy, OB20, HA) and distributed ambient transactions are outside the tested
-  profile; Linux and TLS acceptance is still open.
+  profile; Linux and VerifyFull trust-chain/mTLS acceptance are still open.
 - MySQL stored LOB defaults and Oracle `NCLOB` are rejected by the tested server version. Oracle column
   collation, filtered indexes, stored computed columns and `ON DELETE SET DEFAULT` are not implemented.
 - Database-generated `rowversion` columns, custom comparer overloads and `StringComparison`/culture
@@ -322,3 +336,7 @@ Short list; each item's scope, owner and closure condition is in the
   and revision-specific evidence.
 - [Architecture](../../docs/provider-architecture.md): layer responsibilities and source map.
 - [Repository README](../../README.md): building, testing and samples.
+
+## License
+
+MIT. See the [license text](https://github.com/cocosip/efcore.oceanbase/blob/efcore/10.0/LICENSE).

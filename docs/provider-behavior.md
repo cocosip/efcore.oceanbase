@@ -6,7 +6,7 @@ starts with the package guide; this document keeps the contracts those sections 
 [EF Core 10 inventories](efcore/efcore-10-feature-matrix.md) own implementation status and gaps, and each
 release branch owns its version-specific acceptance evidence.
 
-The maintenance packages consume Connector 0.5.0. References to 0.4.0 below identify the original
+The maintenance packages consume Connector 0.5.1. References to 0.4.0 below identify the original
 capability baseline; configuration now uses `CompatibilityMode` as described in the
 [upgrade guide](../src/OceanBase.EntityFrameworkCore/README.md#upgrade-from-800-900-or-1000).
 

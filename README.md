@@ -1,29 +1,46 @@
 # OceanBase Entity Framework Core provider
 
+[![CI/CD](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml/badge.svg?branch=efcore%2F10.0)](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml)
+[![NuGet](https://img.shields.io/nuget/v/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://github.com/cocosip/efcore.oceanbase/tree/efcore/10.0)
+
 Entity Framework Core provider for OceanBase MySQL and Oracle compatibility modes, built on the managed
 [OceanBaseConnector](https://www.nuget.org/packages/OceanBaseConnector) ADO.NET driver. It brings
 modeling, LINQ translation, writes, transactions, schema creation, migrations and reverse engineering
 to OceanBase tenants from ordinary .NET applications.
 
+Repository: [cocosip/efcore.oceanbase](https://github.com/cocosip/efcore.oceanbase) ·
+Package: [Sharp.OceanBase.EntityFrameworkCore](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+
+## Packages
+
+| Package | Version | Target framework | Purpose |
+| --- | --- | --- | --- |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 10.0.2](https://img.shields.io/badge/NuGet-10.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net10.0` | EF Core 10 provider for OceanBase MySQL and Oracle compatibility modes. |
+
 ## Install
 
 ```shell
-dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.1
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.2
 ```
 
 | EF Core major | Package version | Target framework | EF Core dependency | Branch |
 | --- | --- | --- | --- | --- |
-| 10 | 10.0.1 | `net10.0` | `[10.0.0,11.0.0)` | `efcore/10.0` |
-| 9 | 9.0.1 | `net9.0` | `[9.0.0,10.0.0)` | `efcore/9.0` |
-| 8 | 8.0.1 | `net8.0` | `[8.0.0,9.0.0)` | `efcore/8.0` |
+| 10 | 10.0.2 | `net10.0` | `[10.0.0,11.0.0)` | `efcore/10.0` |
+| 9 | 9.0.2 | `net9.0` | `[9.0.0,10.0.0)` | `efcore/9.0` |
+| 8 | 8.0.2 | `net8.0` | `[8.0.0,9.0.0)` | `efcore/8.0` |
 
-The table lists the next maintenance versions; 8.0.0, 9.0.0 and 10.0.0 are already published on NuGet.org.
+The table lists the next maintenance versions; 8.0.0, 9.0.0 and 10.0.0, followed by 8.0.1, 9.0.1 and 10.0.1,
+are already published on NuGet.org.
 Match the package major to the application's EF Core major;
 `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and
-`OceanBaseConnector` 0.5.0 or later are package dependencies. Each release branch records its own
+`OceanBaseConnector` 0.5.1 or later are package dependencies. Each release branch records its own
 acceptance evidence — see [version support](docs/efcore/version-support-matrix.md).
 
-The next maintenance releases require the Connector 0.5.0 `CompatibilityMode` configuration API.
+The next maintenance releases use the Connector 0.5.0 `CompatibilityMode` configuration API
+(with a minimum package version of 0.5.1).
 See the [upgrade notes](src/OceanBase.EntityFrameworkCore/README.md#upgrade-from-800-900-or-1000)
 before updating an application or its connection strings.
 
@@ -118,3 +135,7 @@ Read [AGENTS.md](AGENTS.md) and the [repository guidelines](docs/repository-guid
 changing behavior. Public behavior, unsupported features and server prerequisites are documented before
 implementation; feature IDs from the [feature inventory](docs/efcore/efcore-10-feature-matrix.md) and
 [gap inventory](docs/efcore/efcore-10-gap-matrix.md) are named in review.
+
+## License
+
+[MIT](LICENSE). See the [license text](LICENSE).
