@@ -18,7 +18,8 @@ direct OceanBase 4.4.2.2 endpoint from the deployment manual with TLS Mode=Requi
 and a 120-second command timeout. MySQL catalog tests used the tenant administrator; Oracle tests
 used the APPUSER business schema. Credentials remained in User Secrets and were restored afterwards.
 
-- Release solution: 7,031 passed, 16 existing Specification skips, 0 failed; resolved Connector 0.5.1.
+- Release solution: 7,031 passed, 16 existing Specification skips, 0 failed; resolved Connector 0.5.1
+  and bounded-major crypto packages Pkcs/Xml 9.0.23 after audited restore.
 - Package: `Sharp.OceanBase.EntityFrameworkCore` 9.0.2 passed `Verify-Package.ps1`; local candidate
   SHA-256 `A90EF7FC867FD6558611FF22E7BADC334B4B034B7EFF7B67F58E153C9C5A0677`. Isolated PackageConsumer
   passed on EF 9.0.23; EF 9.0.0 fails in the current .NET 9 runtime expression interpreter with
