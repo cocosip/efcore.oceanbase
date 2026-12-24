@@ -29,7 +29,8 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
 - Package: `Sharp.OceanBase.EntityFrameworkCore` 10.0.2 passed `Verify-Package.ps1` (nuspec,
   net10.0 asset, EF range, Connector 0.5.1, source revision); local candidate SHA-256
   `6529DAF78EBDF3CFBB520757E05909C92B90A9F951F99704F7E62C022B027A48`. Isolated PackageConsumer
-  passed on EF 10.0.0 and 10.0.16; Verify-Tooling passed on EF 10.0.0 and 10.0.14.
+  passed on EF 10.0.0 and 10.0.16; its defaults now pin Provider 10.0.2 and EF 10.0.16, and a
+  tag-workflow-style restore/run passed. Verify-Tooling passed on EF 10.0.0 and 10.0.14.
 - Samples: FeatureProbe passed 24/24 offline DDL, 24/24 live async and 24/24 live sync. The
   migration sample generated and applied initial/upgrade/rollback/reapply/cleanup in both modes.
 - Live suite (one class per process to avoid the process-wide `ManyServiceProvidersCreatedWarning`
