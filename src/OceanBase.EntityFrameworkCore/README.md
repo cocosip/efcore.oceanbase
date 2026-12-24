@@ -1,12 +1,22 @@
 # Sharp.OceanBase.EntityFrameworkCore
 
+[![CI/CD](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml/badge.svg?branch=efcore%2F8.0)](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml)
+[![NuGet](https://img.shields.io/nuget/v/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/cocosip/efcore.oceanbase/blob/efcore/8.0/LICENSE)
+[![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)](https://github.com/cocosip/efcore.oceanbase/tree/efcore/8.0)
+
 Entity Framework Core 8 provider for OceanBase MySQL and Oracle compatibility modes, using the public
-OceanBaseConnector 0.5.0 API. The package targets `net8.0` and accepts EF Core 8 patch versions in
+OceanBaseConnector 0.5.1 API. The package targets `net8.0` and accepts EF Core 8 patch versions in
 `[8.0.0,9.0.0)`. It requires `Microsoft.Extensions.Caching.Memory` 8.0.1 or later.
+
+Repository: [cocosip/efcore.oceanbase](https://github.com/cocosip/efcore.oceanbase) ·
+Package: [Sharp.OceanBase.EntityFrameworkCore](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
 
 See the EF Core 8 feature matrix and release checklist in the repository for implementation status,
 known boundaries and tested profiles.
 
+- [Packages](#packages)
 - [Install](#install)
 - [Upgrade from 8.0.0, 9.0.0 or 10.0.0](#upgrade-from-800-900-or-1000)
 - [Configuration](#configuration)
@@ -21,15 +31,26 @@ known boundaries and tested profiles.
 - [Seeding and namespace ownership](#seeding-and-namespace-ownership)
 - [Bulk updates and deletes](#bulk-updates-and-deletes)
 
+## Packages
+
+| Package | Version | Target framework | Purpose |
+| --- | --- | --- | --- |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 8.0.2](https://img.shields.io/badge/NuGet-8.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net8.0` | EF Core 8 provider for OceanBase MySQL and Oracle compatibility modes. |
+
+The package accepts EF Core `[8.0.0,9.0.0)`, uses the `OceanBaseConnector` 0.5.1 or later public API and
+requires `Microsoft.Extensions.Caching.Memory` 8.0.1 or later.
+
 ## Install
 
 ```shell
-dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 8.0.1
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 8.0.2
 ```
 
 ## Upgrade from 8.0.0, 9.0.0 or 10.0.0
 
-The 8.0.1, 9.0.1 and 10.0.1 maintenance releases rebuild against OceanBaseConnector 0.5.0.
+The 8.0.2, 9.0.2 and 10.0.2 maintenance releases rebuild against OceanBaseConnector 0.5.1.
+The preceding 8.0.1, 9.0.1 and 10.0.1 maintenance releases migrated to Connector 0.5.0 and introduced
+the following compatibility contract.
 Replace the old `ExpectedMode` connection-string keyword and builder property with
 `CompatibilityMode`; the old keyword is rejected by the Connector. Replace a null builder mode
 with `OceanBaseConnector.OceanBaseCompatibilityMode.Auto` or omit the option. Rebuild applications
@@ -78,9 +99,11 @@ parameter instance per position. Text-command parameters are Input-only. Stored 
 their separate IN/OUT/INOUT binding path.
 
 Local and bounded OceanBase 4.4.2.2 native profiles cover queries, mappings, writes, transactions,
-schema tooling and package consumption in both modes. The release target is Windows x64 with ordinary
-direct connections and TLS Disabled. Consult the release checklist for revision-specific evidence and
-remaining gates. Linux, TLS and HA deployments require separate acceptance.
+schema tooling and package consumption in both modes. The recorded maintenance target is Windows x64
+with ordinary direct connections: historical bulk evidence used TLS Disabled, and the 8.0.2
+checkpoint exercised TLS Mode=Required. Consult the release checklist for revision-specific evidence
+and remaining gates. VerifyFull trust-chain/mTLS, Linux, proxy and HA deployments require separate
+acceptance.
 
 ## Scalar mappings
 
@@ -871,3 +894,7 @@ separate acceptance. These are coverage boundaries, not demonstrated server defe
 
 Review the feature inventory, gap inventory and release checklist under `docs/efcore` for implemented
 scope, deferred integrations and revision-specific acceptance.
+
+## License
+
+MIT. See the [license text](https://github.com/cocosip/efcore.oceanbase/blob/efcore/8.0/LICENSE).

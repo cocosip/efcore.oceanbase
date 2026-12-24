@@ -1,0 +1,42 @@
+# OceanBase Entity Framework Core provider
+
+[![CI/CD](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml/badge.svg?branch=efcore%2F8.0)](https://github.com/cocosip/efcore.oceanbase/actions/workflows/ci-cd.yml)
+[![NuGet](https://img.shields.io/nuget/v/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Sharp.OceanBase.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)](https://github.com/cocosip/efcore.oceanbase/tree/efcore/8.0)
+
+Entity Framework Core 8 provider for OceanBase MySQL and Oracle compatibility modes, built on the managed
+[OceanBaseConnector](https://www.nuget.org/packages/OceanBaseConnector) ADO.NET driver. It brings
+modeling, LINQ translation, writes, transactions, schema creation, migrations and reverse engineering
+to OceanBase tenants from ordinary .NET applications.
+
+Repository: [cocosip/efcore.oceanbase](https://github.com/cocosip/efcore.oceanbase) ·
+Package: [Sharp.OceanBase.EntityFrameworkCore](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/)
+
+## Packages
+
+| Package | Version | Target framework | Purpose |
+| --- | --- | --- | --- |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 8.0.2](https://img.shields.io/badge/NuGet-8.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net8.0` | EF Core 8 provider for OceanBase MySQL and Oracle compatibility modes. |
+
+The package accepts EF Core `[8.0.0,9.0.0)`, uses the `OceanBaseConnector` 0.5.1 or later public API and
+requires `Microsoft.Extensions.Caching.Memory` 8.0.1 or later.
+
+## Install
+
+```shell
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 8.0.2
+```
+
+## Documentation
+
+- [Provider guide](src/OceanBase.EntityFrameworkCore/README.md)
+- [Feature inventory](docs/efcore/efcore-8-feature-matrix.md)
+- [Gap inventory](docs/efcore/efcore-8-gap-matrix.md)
+- [Release checklist](docs/efcore/efcore-8-release-checklist.md)
+- [Samples](samples/README.md)
+
+## License
+
+[MIT](LICENSE). See the [license text](LICENSE).

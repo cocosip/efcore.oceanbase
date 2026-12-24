@@ -5,28 +5,38 @@ and development work in the [gap matrix](efcore-8-gap-matrix.md). The EF10 relea
 the common acceptance scenarios and historical evidence. Run branch-specific checks before claiming
 EF8 acceptance. [Baseline acceptance scenarios](efcore-10-release-checklist.md#acceptance-requirements-by-feature)
 
-## Maintenance 8.0.1 checkpoint
+## Maintenance 8.0.2 checkpoint
 
-Prepared 2026-11-23 against published OceanBaseConnector 0.5.0. The package keeps the EF 8
-dependency range and net8.0 asset. Runtime and design-time configuration use CompatibilityMode;
-the package guide owns migration instructions. No Connector source or CI workflow changes are needed.
+Prepared 2026-12-24 against published OceanBaseConnector 0.5.1. The package keeps the EF 8
+dependency range, `Microsoft.Extensions.Caching.Memory` 8.0.1 minimum and net8.0 asset. Connector
+0.5.1 has no public API change or EF-scope feature addition, so Provider runtime code is unchanged
+from 8.0.1. Runtime and design-time configuration retain the Connector 0.5.0 CompatibilityMode
+contract; the package guide owns migration instructions. No Connector source or CI workflow changes
+are needed.
 
-Patch verification is pending. Logs, TRX and packages belong under `artifacts/connector-050/`.
-Record the Release solution, package archive and isolated floor/serviced-patch consumer results here.
-The commands are `dotnet test OceanBase.EntityFrameworkCore.slnx -c Release --no-restore -m:1 -nr:false`,
-`dotnet pack src/OceanBase.EntityFrameworkCore -c Release --no-restore -o artifacts/connector-050/ef8-packages`,
-and `tests/OceanBase.EntityFrameworkCore.PackageConsumer/Verify-Package.ps1` with the candidate
-package path and expected version 8.0.1; restore/run the PackageConsumer using that local feed.
+Verification was completed on 2026-12-24 on Windows x64 (SDK 10.0.403, runtime 8.0.33) against the
+direct OceanBase 4.4.2.2 endpoint from the deployment manual with TLS Mode=Required, Pooling=false
+and a 120-second command timeout. MySQL catalog tests used the tenant administrator; Oracle tests
+used the APPUSER business schema. Credentials remained in User Secrets and were restored afterwards.
 
-The user requires fresh MySQL and Oracle database validation before release decisions. Tests may
-create unique test-owned EFT_ objects only inside the pre-provisioned database/schema selected by
-the existing User Secrets configuration, and must verify cleanup of those objects. Namespace
-creation/deletion and prefix-based cleanup are outside this scope.
-
-All live, tooling and environment evidence below belongs to the initial release and Connector 0.4.0.
-It is historical evidence for this patch. Fresh both-mode live/tooling acceptance and hosted CI remain
-pending; Windows offline tests do not establish Linux, TLS, proxy or HA acceptance. No patch release
-tag, push or publication is authorized by preparing the source and local packages.
+- Release solution: 5,818 passed, 0 skipped, 0 failed; resolved Connector 0.5.1.
+- Package: `Sharp.OceanBase.EntityFrameworkCore` 8.0.2 passed `Verify-Package.ps1` (including the
+  `Microsoft.Extensions.Caching.Memory` 8.0.1 dependency); local candidate SHA-256
+  `5A61E41A4C78D300FB0AD451D00CB1E79BCC808ADC5C904BCECAE603866DD51C`. Isolated PackageConsumer
+  passed on EF 8.0.34; EF 8.0.0 fails in the current runtime expression interpreter, reproduced
+  with published 8.0.1 plus Connector 0.5.0 and recorded as a baseline limitation, not a pass.
+  Verify-Tooling passed on EF 8.0.34.
+- Samples: FeatureProbe passed 24/24 offline DDL, 24/24 live async and 24/24 live sync. Migration
+  generation and live initial/upgrade/rollback/reapply/cleanup passed in both modes.
+- Live suite (one class per process to avoid the process-wide `ManyServiceProvidersCreatedWarning`):
+  967 cases. 64 MySQL string-query cases fail only the server `utf8mb4_general_ci` precondition.
+  Aggregate, raw-query and temporal classes pass on retry; graph query retains intermittent
+  socket/timeout aborts (best complete run 55/56; failed stages/types varied across retries).
+  Those environment limits are not counted as passes.
+- Cleanup: final catalog scan found 0 MySQL EFT tables and 0 Oracle EFT tables/sequences. Earlier
+  test-owned leftovers were dropped by exact name only.
+- Boundaries: local Windows candidates only; Linux CI, proxy, HA, VerifyFull trust-chain/mTLS and
+  NuGet publication remain unverified. Evidence is under `artifacts/connector-051/`.
 
 ## Target and branch
 
@@ -44,15 +54,15 @@ tag, push or publication is authorized by preparing the source and local package
 
 | Gate | State | Required branch evidence |
 | --- | --- | --- |
-| R-01 Dependency and source identity | Pending patch verification | Verify SDK, target framework, resolved Connector, dependency advisories and candidate source revision. |
-| R-02 Local and relational specifications | Pending patch verification | Release unit, functional, consumer configuration and EF8 relational model-building tests against 8.0.0 and 8.0.34. |
-| R-03 Live database | Historical pass; patch rerun pending | Run the opt-in live suite and feature sample against both OceanBase modes. |
-| R-04 Package compatibility | Pending patch verification | Verify the floor package and isolated consumers on both patches. Require strict restore failures on adjacent majors. |
-| R-05 Migrations, scaffolding and code generation | Historical pass; patch tooling rerun pending | Verify generated C#, reverse engineering, compiled models, migration SQL, history, upgrade, rollback and bundles with EF8 tools. |
+| R-01 Dependency and source identity | Local candidate passed; final revision pending | Candidate resolves Connector 0.5.1. Repack and verify the final release revision before publication. |
+| R-02 Local and relational specifications | Local candidate passed | Release suite passed 5,818 tests with 0 failures or skips; resolved Connector 0.5.1. |
+| R-03 Live database | Partially passed; environment limits recorded | Both modes and TLS Required were exercised; all samples pass. 64 MySQL collation-bound cases and intermittent Oracle/MySQL socket timeouts remain environmental boundaries. |
+| R-04 Package compatibility | Local EF 8.0.34 passed; floor baseline limitation | Candidate package passed nuspec/asset/revision and isolated 8.0.34 consumer. EF 8.0.0 fails identically on published 8.0.1/Connector 0.5.0 in this runtime; retain as open floor evidence. |
+| R-05 Migrations, scaffolding and code generation | Local candidate passed for 8.0.34 tooling | Verify-Tooling and both-mode migration samples pass. Historical broader tooling evidence below remains distinct. |
 | R-06 Platform and CI | Patch CI pending | Run branch CI tests and package validation on the intended Windows and Linux runners. Record separately any platform exclusions or manual acceptance. |
-| R-07 Deployment and compatibility modes | Historical direct profile only | Use independent evidence for each additional proxy, TLS or HA deployment profile. |
+| R-07 Deployment and compatibility modes | Partially passed: direct TLS Required | Direct OceanBase 4.4.2.2 MySQL/Oracle profiles were exercised with TLS Mode=Required. VerifyFull trust-chain/mTLS, proxy and HA remain excluded. |
 | R-08 Review | Patch review pending | Review EF8 API, query and migration changes and reconcile the version inventories. |
-| R-09 Sensitive data and database cleanup | Patch scope review pending | Use User Secrets and verify cleanup of fixture-owned objects. |
+| R-09 Sensitive data and database cleanup | Local cleanup passed; final scan pending | Credentials remained in User Secrets and were restored. Final test-owned catalog counts are zero MySQL and Oracle EFT objects. |
 | R-10 Publication | Patch publication pending authorization | Confirm package availability on the intended feed, verify candidate provenance and get release authorization. Publish only for the matching release tag under the repository policy. |
 
 ## Recording results

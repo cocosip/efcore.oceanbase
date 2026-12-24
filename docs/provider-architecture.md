@@ -26,7 +26,7 @@ or `OceanBaseCompatibilityMode.Oracle`. Provider-created connections receive `Co
 connections retain their configuration. The relational connection validates configured and detected
 modes when opening, rejects conflicts and preserves caller ownership.
 
-With Connector 0.5.0, an omitted or `Auto` configured mode is accepted. Provider-created connections
+With Connector 0.5.0 or later, an omitted or `Auto` configured mode is accepted. Provider-created connections
 receive the explicit EF mode; supplied connections are checked without rewriting their configuration.
 Reverse engineering still requires an explicit MySql or Oracle configuration before opening.
 
