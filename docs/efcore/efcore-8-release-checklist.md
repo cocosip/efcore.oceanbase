@@ -25,7 +25,8 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
   `5A61E41A4C78D300FB0AD451D00CB1E79BCC808ADC5C904BCECAE603866DD51C`. Isolated PackageConsumer
   passed on EF 8.0.34; EF 8.0.0 fails in the current runtime expression interpreter, reproduced
   with published 8.0.1 plus Connector 0.5.0 and recorded as a baseline limitation, not a pass.
-  Verify-Tooling passed on EF 8.0.34.
+  The consumer defaults now pin Provider 8.0.2 and EF 8.0.34, and a tag-workflow-style
+  restore/run passed; floor 8.0.0 remains an explicit override. Verify-Tooling passed on EF 8.0.34.
 - Samples: FeatureProbe passed 24/24 offline DDL, 24/24 live async and 24/24 live sync. Migration
   generation and live initial/upgrade/rollback/reapply/cleanup passed in both modes.
 - Live suite (one class per process to avoid the process-wide `ManyServiceProvidersCreatedWarning`):
