@@ -143,8 +143,9 @@ namespace OceanBase.EntityFrameworkCore.UnitTests
         [InlineData(OceanBaseCompatibilityMode.Oracle)]
         public void Cache_keys_preserve_async_and_relational_null_semantics(OceanBaseCompatibilityMode mode)
         {
-            using var context = CreateContext(mode);
-            using var other = CreateContext(mode, relationalNulls: true);
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+            using var context = CreateContext(mode, configure: b => b.UseMemoryCache(cache));
+            using var other = CreateContext(mode, relationalNulls: true, configure: b => b.UseMemoryCache(cache));
             var keys = context.GetService<ICompiledQueryCacheKeyGenerator>();
             var otherKeys = other.GetService<ICompiledQueryCacheKeyGenerator>();
             Assert.Same(context.Model, other.Model);
