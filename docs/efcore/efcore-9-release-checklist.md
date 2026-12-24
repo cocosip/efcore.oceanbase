@@ -23,7 +23,9 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
   SHA-256 `A90EF7FC867FD6558611FF22E7BADC334B4B034B7EFF7B67F58E153C9C5A0677`. Isolated PackageConsumer
   passed on EF 9.0.23; EF 9.0.0 fails in the current .NET 9 runtime expression interpreter with
   `ReadOnlySpan<int>` generic constraints, reproduced with published 9.0.1 plus Connector 0.5.0 and
-  recorded as a baseline limitation, not a pass. Verify-Tooling passed on EF 9.0.23.
+  recorded as a baseline limitation, not a pass. The consumer defaults now pin Provider 9.0.2 and
+  EF 9.0.23, and a tag-workflow-style restore/run passed; floor 9.0.0 remains an explicit override.
+  Verify-Tooling passed on EF 9.0.23.
 - Samples: FeatureProbe passed 24/24 offline DDL, 24/24 live async and 24/24 live sync after one
   transient Oracle connection timeout on the first sync pass. Migration generation and live
   initial/upgrade/rollback/reapply/cleanup passed in both modes.
