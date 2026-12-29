@@ -18,28 +18,31 @@ Package: [Sharp.OceanBase.EntityFrameworkCore](https://www.nuget.org/packages/Sh
 
 | Package | Version | Target framework | Purpose |
 | --- | --- | --- | --- |
-| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 10.0.2](https://img.shields.io/badge/NuGet-10.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net10.0` | EF Core 10 provider for OceanBase MySQL and Oracle compatibility modes. |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 10.0.3](https://img.shields.io/badge/NuGet-10.0.3-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net10.0` | EF Core 10 provider for OceanBase MySQL and Oracle compatibility modes. |
 
 ## Install
 
 ```shell
-dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.2
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.3
 ```
 
 | EF Core major | Package version | Target framework | EF Core dependency | Branch |
 | --- | --- | --- | --- | --- |
-| 10 | 10.0.2 | `net10.0` | `[10.0.0,11.0.0)` | `efcore/10.0` |
-| 9 | 9.0.2 | `net9.0` | `[9.0.0,10.0.0)` | `efcore/9.0` |
-| 8 | 8.0.2 | `net8.0` | `[8.0.0,9.0.0)` | `efcore/8.0` |
+| 10 | 10.0.3 | `net10.0` | `[10.0.0,11.0.0)` | `efcore/10.0` |
+| 9 | 9.0.3 | `net9.0` | `[9.0.0,10.0.0)` | `efcore/9.0` |
+| 8 | 8.0.3 | `net8.0` | `[8.0.0,9.0.0)` | `efcore/8.0` |
 
-The table lists the current maintenance versions; all three are published on NuGet.org.
+The table lists the next maintenance versions; 8.0.2, 9.0.2 and 10.0.2 are the latest published
+packages on NuGet.org.
 Match the package major to the application's EF Core major;
 `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and
-`OceanBaseConnector` 0.5.1 or later are package dependencies. Each release branch records its own
+`OceanBaseConnector` 0.6.0 or later are package dependencies. Each release branch records its own
 acceptance evidence — see [version support](docs/efcore/version-support-matrix.md).
 
 The maintenance releases use the Connector 0.5.0 `CompatibilityMode` configuration API
-(with a minimum package version of 0.5.1).
+(with a minimum package version of 0.6.0). Connector 0.6.0 has no public API breaking changes; its
+OB20/ODP framing, pooled-session reuse and compression updates are driver-side and do not expand the
+provider's accepted deployment profile.
 See the [upgrade notes](src/OceanBase.EntityFrameworkCore/README.md#upgrade-from-800-900-or-1000)
 before updating an application or its connection strings.
 

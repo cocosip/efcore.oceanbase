@@ -35,24 +35,27 @@ Package: [Sharp.OceanBase.EntityFrameworkCore](https://www.nuget.org/packages/Sh
 
 | Package | Version | Target framework | Purpose |
 | --- | --- | --- | --- |
-| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 10.0.2](https://img.shields.io/badge/NuGet-10.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net10.0` | EF Core 10 provider for OceanBase MySQL and Oracle compatibility modes. |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 10.0.3](https://img.shields.io/badge/NuGet-10.0.3-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net10.0` | EF Core 10 provider for OceanBase MySQL and Oracle compatibility modes. |
 
 `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and `OceanBaseConnector`
-(0.5.1 or later) are package dependencies. Match the package major to the application's EF Core major;
+(0.6.0 or later) are package dependencies. Match the package major to the application's EF Core major;
 the bounded EF range accepts its patch updates without pinning one patch version. Other EF Core lines
 have their own packages on the corresponding release branches; see [version support](../../docs/efcore/version-support-matrix.md).
 
 ## Install
 
 ```shell
-dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.2
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 10.0.3
 dotnet add package Microsoft.EntityFrameworkCore.Design # migrations, scaffolding, bundles; match the EF Core patch
 ```
 
 ## Upgrade from 8.0.0, 9.0.0 or 10.0.0
 
-The 8.0.2, 9.0.2 and 10.0.2 maintenance releases rebuild against OceanBaseConnector 0.5.1.
-The preceding 8.0.1, 9.0.1 and 10.0.1 maintenance releases migrated to Connector 0.5.0 and introduced
+The 8.0.3, 9.0.3 and 10.0.3 maintenance releases rebuild against OceanBaseConnector 0.6.0.
+Connector 0.6.0 has no public API breaking changes and keeps the existing connection-string contract;
+its OB20/ODP framing, pooled-session reuse and compression updates are driver-side.
+The 8.0.2, 9.0.2 and 10.0.2 maintenance releases rebuilt against Connector 0.5.1.
+The 8.0.1, 9.0.1 and 10.0.1 maintenance releases migrated to Connector 0.5.0 and introduced
 the following compatibility contract.
 Replace the old `ExpectedMode` connection-string keyword and builder property with
 `CompatibilityMode`; the old keyword is rejected by the Connector. Replace a null builder mode
@@ -312,7 +315,8 @@ Short list; each item's scope, owner and closure condition is in the
 [gap inventory](../../docs/efcore/efcore-10-gap-matrix.md):
 
 - Extended deployments (Proxy, OB20, HA) and distributed ambient transactions are outside the tested
-  profile; Linux and VerifyFull trust-chain/mTLS acceptance are still open.
+  profile; Connector 0.6.0's OB20/ODP fixes are driver-side and do not change this boundary.
+  Linux and VerifyFull trust-chain/mTLS acceptance are still open.
 - MySQL stored LOB defaults and Oracle `NCLOB` are rejected by the tested server version. Oracle column
   collation, filtered indexes, stored computed columns and `ON DELETE SET DEFAULT` are not implemented.
 - Database-generated `rowversion` columns, custom comparer overloads and `StringComparison`/culture

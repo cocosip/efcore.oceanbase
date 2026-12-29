@@ -1,13 +1,13 @@
 # EF Core 10 Feature Matrix
 
-Updated 2026-12-24. This document tracks **feature implementation status** only.
+Updated 2026-12-29. This document tracks **feature implementation status** only.
 For gaps and development status, see the [Gap Matrix](efcore-10-gap-matrix.md). For test, live-database, package and release status, see the
 [Release Checklist](efcore-10-release-checklist.md). Module plans and separate progress logs are no longer maintained.
 
-Maintenance 10.0.2 uses published Connector 0.5.1. Connector 0.5.1 is a fix release with no public
-API change or EF-scope feature addition, so CON-01 retains the Connector 0.5.0 `CompatibilityMode`
-contract: omitted/Auto configuration is accepted while explicit EF mode selection and conflict checks
-are retained.
+Maintenance 10.0.3 uses published Connector 0.6.0. Connector 0.6.0 is a driver fix release with no
+public API breaking change or EF-scope feature addition, so CON-01 retains the Connector 0.5.0
+`CompatibilityMode` contract: omitted/Auto configuration is accepted while explicit EF mode selection
+and conflict checks are retained.
 Reverse engineering still requires explicit MySql/Oracle. See the
 [upgrade contract](../../src/OceanBase.EntityFrameworkCore/README.md#upgrade-from-800-900-or-1000).
 

@@ -1,6 +1,6 @@
 # EF Core 10 Release Acceptance Checklist
 
-Updated 2026-12-24. This checklist records tests, evidence and release gates.
+Updated 2026-12-29. This checklist records tests, evidence and release gates.
 See the [feature inventory](efcore-10-feature-matrix.md) for code scope and the [gap inventory](efcore-10-gap-matrix.md) for individual development states.
 The historical implementation candidate is `e25988a`, using published OceanBaseConnector 0.4.0. Its
 evidence below supersedes earlier checkpoints for this bounded release. Implementation status remains
@@ -12,40 +12,26 @@ because the required environments are unavailable. Record these as unverified de
 blocking gates for this bounded release and not successful acceptance. Do not generalize the direct profile
 to proxy routing/failover, certificate verification or distributed ambient transactions.
 
-## Maintenance 10.0.2 checkpoint
+## Maintenance 10.0.3 checkpoint
 
-Prepared 2026-12-24 against published OceanBaseConnector 0.5.1. The package keeps the EF 10
-dependency range and net10.0 asset. Connector 0.5.1 has no public API change or EF-scope feature
-addition, so Provider runtime code is unchanged from 10.0.1. Runtime and design-time configuration
-retain the Connector 0.5.0 CompatibilityMode contract; the package guide owns migration
-instructions. Connector source is unchanged; the CI workflow now retains TRX results when Release
-tests fail.
+Prepared 2026-12-29 against published OceanBaseConnector 0.6.0. The package keeps the EF 10
+dependency range and net10.0 asset. Connector 0.6.0 is a driver fix release with no public API
+breaking change or EF-scope feature addition, so Provider runtime code is unchanged from 10.0.2.
+Runtime and design-time configuration retain the Connector 0.5.0 CompatibilityMode contract; the
+package guide owns migration instructions. Connector 0.6.0 includes OB20/ODP framing,
+pooled-session reuse and compression dependency changes; the Provider acceptance scope remains
+ordinary direct connections.
 
-Verification was completed on 2026-12-24 on Windows x64 (SDK 10.0.403, runtime 10.0.14) against the
-direct OceanBase 4.4.2.2 endpoint from the deployment manual with TLS Mode=Required, Pooling=false
-and a 120-second command timeout. MySQL catalog tests used the tenant administrator; Oracle tests
-used the APPUSER business schema. Credentials remained in User Secrets and were restored afterwards.
+Local verification was completed on 2026-12-29 on Windows x64 (SDK 10.0.403, runtime 10.0.14).
 
-- Release solution: 7,021 passed, 16 existing Specification skips, 0 failed; resolved Connector 0.5.1
-  and bounded-major crypto packages Pkcs/Xml 10.0.16 after audited restore.
-- Package: `Sharp.OceanBase.EntityFrameworkCore` 10.0.2 passed `Verify-Package.ps1` (nuspec,
-  net10.0 asset, EF range, Connector 0.5.1, source revision). Tag `v10.0.2` published NuGet package
-  `10.0.2` from `9b012be24317f39a65bf33662cdd8f55e765ae0a`; downloaded package SHA-256
-  `C60C2E06FECAEF40B1B962FF0261BFA781B7F09F4AA4F25D5E675F1265A40EF8`. Isolated PackageConsumer
-  passed on EF 10.0.0 and 10.0.16; its defaults now pin Provider 10.0.2 and EF 10.0.16, and a
-  tag-workflow-style restore/run passed. Verify-Tooling passed on EF 10.0.0 and 10.0.14.
-- Samples: FeatureProbe passed 24/24 offline DDL, 24/24 live async and 24/24 live sync. The
-  migration sample generated and applied initial/upgrade/rollback/reapply/cleanup in both modes.
-- Live suite (one class per process to avoid the process-wide `ManyServiceProvidersCreatedWarning`
-  from test-only provider variants): 975 cases. 64 MySQL string-query cases fail only the server
-  precondition because `appdb` defaults to `utf8mb4_general_ci`, not `unicode_ci`/`*_bin`.
-  Computed-column, ownership, aggregate and graph classes pass on retry; LiveRelationalQueryTests
-  retains intermittent Oracle socket/timeout aborts (best complete run 79/80; failed types changed
-  across retries). Those environment limits are not counted as passes.
-- Cleanup: final catalog scan found 0 MySQL EFT tables and 0 Oracle EFT tables/sequences. Earlier
-  test-owned leftovers were dropped by exact name; no namespace or prefix cleanup was performed.
-- Boundaries: branch CI passed on Windows and Linux; tag verification and NuGet publication passed.
-  Proxy, HA and VerifyFull trust-chain/mTLS remain unverified. Evidence is under `artifacts/connector-051/`.
+- Release solution: 7,021 passed, 16 existing Specification skips, 0 failed; resolved Connector 0.6.0
+  and bounded-major crypto packages Pkcs/Xml 10.0.16.
+- Package: `Sharp.OceanBase.EntityFrameworkCore` 10.0.3 passed `Verify-Package.ps1` (nuspec,
+  net10.0 asset, EF range, Connector 0.6.0); local candidate SHA-256
+  `626348C5A4E3E32F808AFA26C7DF34AE68EAC97C67D1FD17C57E00B4621A62F1`. Isolated PackageConsumer
+  passed on EF 10.0.16 with default Provider 10.0.3. Verify-Tooling passed on EF 10.0.14.
+- Live database, samples, platform CI and publication are not part of this local preparation run and
+  remain pending for the release revision. Evidence is under `artifacts/connector-060/`.
 
 ## Acceptance states and completion criteria
 
@@ -60,16 +46,16 @@ used the APPUSER business schema. Credentials remained in User Secrets and were 
 
 | Gate | State | Current evidence / remaining conditions |
 | --- | --- | --- |
-| R-01 Dependency and source identity | Final revision verified and published | Published 10.0.2 package records commit `9b012be24317f39a65bf33662cdd8f55e765ae0a`, resolves Connector 0.5.1 and passes nuspec/asset checks |
-| R-02 Local / TST-01 | Local candidate passed | Release suite passed 7,021 tests with 16 existing specification skips and 0 failures; this is not the complete upstream runtime specification suite |
-| R-03 Live database / TST-02 | Partially passed; environment limits recorded | Both modes and TLS Required were exercised. Samples pass; 64 MySQL collation-bound cases and intermittent Oracle relational socket timeouts remain open environmental boundaries |
-| R-04 PKG-01..04 | Published; hosted checks passed | Tag verification passed `Verify-Package.ps1` and the isolated PackageConsumer on EF 10.0.16; NuGet lists 10.0.2 and its nuspec has the expected range and Connector 0.5.1 dependency. Local EF 10.0.0 consumer also passed |
-| R-05 Tooling / DEF-01/02/08 | Local candidate passed; NativeAOT boundary unchanged | Verify-Tooling passes on EF 10.0.0 and 10.0.14; live metadata/scaffolding checks pass. Historical NativeAOT remains limited to its recorded Windows profile |
-| R-06 Platforms | Branch CI and publication passed | Branch run 51547346667 passed Ubuntu and Windows verification; tag run 51548852452 passed Windows verification, package checks and publish. Runtime deployment acceptance remains Windows x64 as recorded |
-| R-07 Environment / REL-01 | Partially passed: direct TLS Required | Both modes were exercised on direct OceanBase 4.4.2.2 with TLS Mode=Required. VerifyFull trust-chain/mTLS, proxy, HA and distributed ambient transactions remain excluded |
-| R-08 Review / REL-02 | Patch review recorded | Maintenance diff is limited to Connector/version metadata, consumer defaults, crypto ranges, CI failure diagnostics, README/license material and acceptance records; no Provider runtime changes. Existing historical review findings remain recorded |
-| R-09 Sensitive information/cleanup | Local cleanup verified | Secrets were restored and final test-owned catalog counts are zero MySQL and Oracle EFT objects; no live writes followed. No global/prefix deletion or zero-object global result is claimed |
-| R-10 Release operations | Published with user authorization | Annotated tag `v10.0.2` targets `9b012be`; branch and tag checks passed; GitHub Actions run 51548852452 pushed to NuGet.org and NuGet flat-container lists 10.0.2 |
+| R-01 Dependency and source identity | Local candidate passed; final revision pending | Candidate package 10.0.3 resolves Connector 0.6.0 and passes nuspec/asset checks. Repack and verify the final release revision before publication |
+| R-02 Local / TST-01 | Local candidate passed | Release suite passed 7,021 tests with 16 existing specification skips and 0 failures; resolved Connector 0.6.0. This is not the complete upstream runtime specification suite |
+| R-03 Live database / TST-02 | Historical evidence only; 0.6.0 rerun pending | Earlier live runs belong to recorded 10.0.2 revisions and are not acceptance of this revision. Fresh both-mode live, sample and TLS checks remain pending |
+| R-04 PKG-01..04 | Local candidate passed; publication pending | Package archive/revision checks and isolated PackageConsumer on EF 10.0.16 passed against the local feed. NuGet publication and hosted checks remain pending |
+| R-05 Tooling / DEF-01/02/08 | Local candidate passed for EF 10.0.14 tooling; live checks pending | Verify-Tooling passed on EF 10.0.14 against the local package. Live metadata/scaffolding checks remain pending for this revision; historical NativeAOT remains limited to its recorded Windows profile |
+| R-06 Platforms | Patch CI pending | Local Windows checks pass. Linux/hosted branch CI and tag verification remain pending for this revision |
+| R-07 Environment / REL-01 | Historical direct profile only; 0.6.0 rerun pending | Earlier direct OceanBase 4.4.2.2 TLS Required evidence is historical. Connector 0.6.0 includes driver-side OB20/ODP changes; Provider acceptance of Proxy/HA/OB20, VerifyFull trust-chain/mTLS and distributed ambient transactions remains excluded or pending |
+| R-08 Review / REL-02 | Patch scope review recorded; independent review pending | Maintenance diff is limited to Connector/version metadata, consumer defaults and documentation; no Provider runtime changes. Independent review and final diff verification remain pending |
+| R-09 Sensitive information/cleanup | Live rerun pending | No live database writes were performed in this local preparation; credentials and live cleanup evidence must be refreshed for the release revision |
+| R-10 Release operations | Pending; not authorized | No tag, push or NuGet publication was performed or authorized. Prepare the final release revision and obtain authorization |
 
 ## Historical initial stable release preparation
 

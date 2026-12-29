@@ -13,9 +13,9 @@ the version-local API differences and the official references are owned by
 
 | EF Core | Package | Owned on this branch |
 | --- | --- | --- |
-| 10 | 10.0.0 | [Feature inventory](efcore/efcore-10-feature-matrix.md), [gap inventory](efcore/efcore-10-gap-matrix.md), [release checklist](efcore/efcore-10-release-checklist.md) |
-| 9 | 9.0.0 | Policy only — feature, gap and acceptance records live on `efcore/9.0` |
-| 8 | 8.0.0 | Policy only — feature, gap and acceptance records live on `efcore/8.0` |
+| 10 | 10.0.3 | [Feature inventory](efcore/efcore-10-feature-matrix.md), [gap inventory](efcore/efcore-10-gap-matrix.md), [release checklist](efcore/efcore-10-release-checklist.md) |
+| 9 | 9.0.3 | Policy only — feature, gap and acceptance records live on `efcore/9.0` |
+| 8 | 8.0.3 | Policy only — feature, gap and acceptance records live on `efcore/8.0` |
 
 The three EF Core 10 inventories keep stable feature and gap IDs: use the gap inventory to select
 development work, the feature inventory to assess implemented scope, and the release checklist to assess
