@@ -7,7 +7,7 @@
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)](https://github.com/cocosip/efcore.oceanbase/tree/efcore/8.0)
 
 Entity Framework Core 8 provider for OceanBase MySQL and Oracle compatibility modes, using the public
-OceanBaseConnector 0.5.1 API. The package targets `net8.0` and accepts EF Core 8 patch versions in
+OceanBaseConnector 0.6.0 API. The package targets `net8.0` and accepts EF Core 8 patch versions in
 `[8.0.0,9.0.0)`. It requires `Microsoft.Extensions.Caching.Memory` 8.0.1 or later.
 
 Repository: [cocosip/efcore.oceanbase](https://github.com/cocosip/efcore.oceanbase) ·
@@ -35,21 +35,24 @@ known boundaries and tested profiles.
 
 | Package | Version | Target framework | Purpose |
 | --- | --- | --- | --- |
-| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 8.0.2](https://img.shields.io/badge/NuGet-8.0.2-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net8.0` | EF Core 8 provider for OceanBase MySQL and Oracle compatibility modes. |
+| `Sharp.OceanBase.EntityFrameworkCore` | [![NuGet 8.0.3](https://img.shields.io/badge/NuGet-8.0.3-blue.svg)](https://www.nuget.org/packages/Sharp.OceanBase.EntityFrameworkCore/) | `net8.0` | EF Core 8 provider for OceanBase MySQL and Oracle compatibility modes. |
 
-The package accepts EF Core `[8.0.0,9.0.0)`, uses the `OceanBaseConnector` 0.5.1 or later public API and
+The package accepts EF Core `[8.0.0,9.0.0)`, uses the `OceanBaseConnector` 0.6.0 or later public API and
 requires `Microsoft.Extensions.Caching.Memory` 8.0.1 or later.
 
 ## Install
 
 ```shell
-dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 8.0.2
+dotnet add package Sharp.OceanBase.EntityFrameworkCore --version 8.0.3
 ```
 
 ## Upgrade from 8.0.0, 9.0.0 or 10.0.0
 
-The 8.0.2, 9.0.2 and 10.0.2 maintenance releases rebuild against OceanBaseConnector 0.5.1.
-The preceding 8.0.1, 9.0.1 and 10.0.1 maintenance releases migrated to Connector 0.5.0 and introduced
+The 8.0.3, 9.0.3 and 10.0.3 maintenance releases rebuild against OceanBaseConnector 0.6.0.
+Connector 0.6.0 has no public API breaking changes and keeps the existing connection-string contract;
+its OB20/ODP framing, pooled-session reuse and compression updates are driver-side.
+The 8.0.2, 9.0.2 and 10.0.2 maintenance releases rebuilt against Connector 0.5.1.
+The 8.0.1, 9.0.1 and 10.0.1 maintenance releases migrated to Connector 0.5.0 and introduced
 the following compatibility contract.
 Replace the old `ExpectedMode` connection-string keyword and builder property with
 `CompatibilityMode`; the old keyword is rejected by the Connector. Replace a null builder mode
@@ -102,8 +105,8 @@ Local and bounded OceanBase 4.4.2.2 native profiles cover queries, mappings, wri
 schema tooling and package consumption in both modes. The recorded maintenance target is Windows x64
 with ordinary direct connections: historical bulk evidence used TLS Disabled, and the 8.0.2
 checkpoint exercised TLS Mode=Required. Consult the release checklist for revision-specific evidence
-and remaining gates. VerifyFull trust-chain/mTLS, Linux, proxy and HA deployments require separate
-acceptance.
+and remaining gates. Connector 0.6.0's OB20/ODP fixes are driver-side and do not change this boundary.
+VerifyFull trust-chain/mTLS, Linux, proxy and HA deployments require separate acceptance.
 
 ## Scalar mappings
 
