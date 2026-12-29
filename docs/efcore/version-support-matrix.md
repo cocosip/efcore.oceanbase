@@ -5,9 +5,9 @@ availability and publication status on the intended feed before release.
 
 | EF major | Branch | Provider line / target asset | Current state |
 | --- | --- | --- | --- |
-| 10 | `efcore/10.0` | 10.x / `net10.0` | 10.0.2 published; accepted profiles and open gates are in the [release checklist](efcore-10-release-checklist.md) |
-| 9 | `efcore/9.0` | 9.x / `net9.0` | 9.0.2 published under the [EF Core 9 inventories](../README.md#version-inventories) |
-| 8 | `efcore/8.0` | 8.x / `net8.0` | 8.0.2 published under the [EF Core 8 inventories](../README.md#version-inventories) |
+| 10 | `efcore/10.0` | 10.x / `net10.0` | 10.0.2 published; 10.0.3 in preparation; accepted profiles and open gates are in the [release checklist](efcore-10-release-checklist.md) |
+| 9 | `efcore/9.0` | 9.x / `net9.0` | 9.0.2 published; 9.0.3 in preparation under the [EF Core 9 inventories](../README.md#version-inventories) |
+| 8 | `efcore/8.0` | 8.x / `net8.0` | 8.0.2 published; 8.0.3 in preparation under the [EF Core 8 inventories](../README.md#version-inventories) |
 | 11 | `dev` when development begins | 11.x / target to be verified | Development has yet to begin |
 
 The EF10 provider asset requires a .NET 10 application target or a compatible later target that receives
@@ -15,9 +15,10 @@ its own verification. It cannot be consumed by a .NET 8/9 application merely by 
 Confirm each line's SDK, runtime and version-specific APIs using the [official references](official-references.md).
 Verify any claimed later runtime through its own consumer checks.
 
-Current maintenance releases are 8.0.2, 9.0.2 and 10.0.2, consuming published OceanBaseConnector 0.5.1.
-The initial 8.0.0, 9.0.0 and 10.0.0 packages and the 8.0.1, 9.0.1 and 10.0.1 maintenance packages
-remain published. `dev` follows the EF10 maintenance line; `master` is outside this change.
+Maintenance targets are 8.0.3, 9.0.3 and 10.0.3, consuming published OceanBaseConnector 0.6.0.
+The 8.0.2, 9.0.2 and 10.0.2 maintenance packages and the earlier releases remain published; the next
+maintenance versions remain unpublished candidates until their own live, package and release gates
+pass. `dev` follows the EF10 maintenance line; `master` is outside this change.
 
 ## Branches, CI/CD and publishing
 

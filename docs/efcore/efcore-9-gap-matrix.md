@@ -3,7 +3,7 @@
 Use the [feature matrix](efcore-9-feature-matrix.md) for planned and implemented surface.
 Record package, platform, tooling execution and live evidence in the [release checklist](efcore-9-release-checklist.md).
 
-Maintenance 9.0.2 upgrades the dependency from Connector 0.5.0 to 0.5.1; see the
+Maintenance 9.0.3 upgrades the dependency from Connector 0.5.1 to 0.6.0; see the
 [feature matrix](efcore-9-feature-matrix.md). This patch adds no public API gaps and changes no
 existing closure conditions.
 Connector 0.4.0 references below identify the original capability baseline; patch acceptance

@@ -5,10 +5,10 @@ The port starts from `efcore/10.0` and targets `net9.0`. The mode columns track 
 Use the [gap matrix](efcore-9-gap-matrix.md) for closure conditions and the
 [release checklist](efcore-9-release-checklist.md) for acceptance evidence.
 
-Maintenance 9.0.2 uses published Connector 0.5.1. Connector 0.5.1 is a fix release with no public
-API change or EF-scope feature addition, so CON-01 retains the Connector 0.5.0 `CompatibilityMode`
-contract: omitted/Auto configuration is accepted while explicit EF mode selection and conflict checks
-are retained.
+Maintenance 9.0.3 uses published Connector 0.6.0. Connector 0.6.0 is a driver fix release with no
+public API breaking change or EF-scope feature addition, so CON-01 retains the Connector 0.5.0
+`CompatibilityMode` contract: omitted/Auto configuration is accepted while explicit EF mode selection
+and conflict checks are retained.
 Reverse engineering still requires explicit MySql/Oracle. See the
 [upgrade contract](../../src/OceanBase.EntityFrameworkCore/README.md#upgrade-from-800-900-or-1000).
 

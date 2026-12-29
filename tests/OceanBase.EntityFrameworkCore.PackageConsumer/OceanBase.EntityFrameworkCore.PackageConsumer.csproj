@@ -5,7 +5,7 @@
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <NuGetAudit>false</NuGetAudit>
     <IsPackable>false</IsPackable>
-    <OceanBaseProviderVersion Condition="'$(OceanBaseProviderVersion)' == ''">9.0.2</OceanBaseProviderVersion>
+    <OceanBaseProviderVersion Condition="'$(OceanBaseProviderVersion)' == ''">9.0.3</OceanBaseProviderVersion>
     <OceanBaseConsumerEfCoreVersion Condition="'$(OceanBaseConsumerEfCoreVersion)' == ''">9.0.23</OceanBaseConsumerEfCoreVersion>
     <OceanBaseConsumerProxiesVersion Condition="'$(OceanBaseConsumerProxiesVersion)' == ''">$(OceanBaseConsumerEfCoreVersion)</OceanBaseConsumerProxiesVersion>
   </PropertyGroup>
