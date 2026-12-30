@@ -67,7 +67,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Asset>().OrderBy(a => a.Id);
             output.WriteLine(query.ToQueryString());
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(4, rows.Count);
             Assert.Equal("root", Assert.IsType<Asset>(rows[0]).Name);
             Assert.Equal("device-serial", Assert.IsType<Device>(rows[1]).Serial);
@@ -87,7 +87,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Contains("WHERE t.TenantId = ? ORDER BY t.AssetId", sql.Template);
             Assert.Equal(new object?[] { 1 }, sql.Inputs);
             commands.Results = HierarchyRows(empty: true);
-            Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+            Assert.Empty(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
             AssertClean(context, commands);
         }
 
@@ -101,7 +101,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             output.WriteLine(sensorQuery.ToQueryString());
             commands.Results = Table([typeof(int), typeof(string), typeof(string), typeof(int), typeof(int), typeof(string), typeof(string)],
                 [103, "Sensor", "sensor", 1, null, "serial", "C"]);
-            var sensor = async ? await sensorQuery.SingleAsync() : sensorQuery.Single();
+            var sensor = async ? await sensorQuery.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : sensorQuery.Single();
             Assert.Equal("serial", sensor.Serial);
             Assert.Equal("C", sensor.Unit);
             var sql = Assert.Single(commands.Items);
@@ -112,7 +112,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             commands.Items.Clear();
             commands.Results = Table([typeof(int)], [103]);
             var ids = context.Set<Asset>().Where(a => a is Device).OrderBy(a => a.Id).Select(a => a.Id);
-            Assert.Equal(new[] { 103 }, async ? await ids.ToArrayAsync() : ids.ToArray());
+            Assert.Equal(new[] { 103 }, async ? await ids.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : ids.ToArray());
             sql = Assert.Single(commands.Items);
             Assert.Contains("Kind IN (" + KindLiteral(mode, "Device") + ", " + KindLiteral(mode, "Sensor") + ")", sql.Text);
             Assert.Contains("t.TenantId = ?", sql.Template);
@@ -120,13 +120,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(new object?[] { 1 }, sql.Inputs);
             commands.Items.Clear();
             context.TenantId = 2;
-            Assert.Equal(new[] { 103 }, async ? await ids.ToArrayAsync() : ids.ToArray());
+            Assert.Equal(new[] { 103 }, async ? await ids.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : ids.ToArray());
             sql = Assert.Single(commands.Items);
             Assert.Contains("t.TenantId = ?", sql.Template);
             Assert.Equal(new object?[] { 2 }, sql.Inputs);
             commands.Items.Clear();
             var unfiltered = context.Set<Asset>().IgnoreQueryFilters().Where(a => a is Device).OrderBy(a => a.Id).Select(a => a.Id);
-            Assert.Equal(new[] { 103 }, async ? await unfiltered.ToArrayAsync() : unfiltered.ToArray());
+            Assert.Equal(new[] { 103 }, async ? await unfiltered.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : unfiltered.ToArray());
             sql = Assert.Single(commands.Items);
             Assert.Empty(sql.Inputs);
             Assert.DoesNotContain("TenantId", sql.Text);
@@ -141,7 +141,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = Table([typeof(int)], [103]) };
             await using var context = Create(mode, commands);
             var query = context.Set<Asset>().OfType<Device>().OrderBy(a => a.Id).Skip(1).Take(2).Select(a => a.Id);
-            Assert.Equal(new[] { 103 }, async ? await query.ToArrayAsync() : query.ToArray());
+            Assert.Equal(new[] { 103 }, async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
             var command = Assert.Single(commands.Items);
             Assert.Contains("Kind IN (" + KindLiteral(mode, "Device") + ", " + KindLiteral(mode, "Sensor") + ")", command.Text);
             Assert.Contains("t.TenantId = ?", command.Template);
@@ -165,7 +165,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             commands.Results = Table([typeof(int), typeof(string), typeof(string), typeof(int), typeof(int), typeof(string), typeof(string),
                 typeof(int), typeof(string), typeof(string), typeof(int), typeof(int), typeof(string), typeof(int), typeof(string)],
                 [103, "Sensor", "sensor", 1, 7, "serial", "C", 103, "Sensor", "sensor", 1, 7, "serial", null, "C"]);
-            var pair = async ? await query.SingleAsync() : query.Single();
+            var pair = async ? await query.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Single();
             Assert.IsType<Sensor>(pair.Right);
             Assert.Equal(103, pair.Left.Id);
             Assert.Equal("serial", ((Sensor)pair.Right).Serial);
@@ -188,7 +188,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = HierarchyRows() };
             await using var context = Create(mode, commands, incomplete: true);
             var query = context.Set<Asset>().IgnoreQueryFilters().OrderBy(a => a.Id);
-            Assert.Equal(4, (async ? await query.ToListAsync() : query.ToList()).Count);
+            Assert.Equal(4, (async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList()).Count);
             var sql = Assert.Single(commands.Items);
             Assert.Contains("Kind IN (", sql.Text);
             var discriminators = Regex.Match(sql.Text, @"Kind IN \(([^)]+)\)").Groups[1].Value.Split(", ");
@@ -214,7 +214,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 [103, "Sensor", "sensor", 1, null, "serial", "C", 11, 103, "one"],
                 [103, "Sensor", "sensor", 1, null, "serial", "C", 12, 103, null],
                 [104, "Sensor", "empty", 1, 7, "other", null, null, null, null]);
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, rows.Count);
             Assert.Equal(new string?[] { "one", null }, rows[0].Attachments.Select(a => a.Text));
             Assert.All(rows[0].Attachments, a => Assert.Same(rows[0], a.Sensor));
@@ -242,7 +242,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 row.TenantId = 1;
                 context.Add(row);
                 Assert.True(context.Entry(row).Property(a => a.Id).IsTemporary);
-                Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
                 Assert.Equal(101, row.Id);
                 Assert.Equal(EntityState.Unchanged, context.Entry(row).State);
                 var insert = Assert.Single(commands.Items, item => item.Text.StartsWith("INSERT", StringComparison.Ordinal));
@@ -270,7 +270,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var sensor = new Sensor { Name = "sensor", TenantId = 1, Serial = "serial", Unit = "C" };
             var child = new Attachment { Id = 301, Text = "child", Sensor = sensor };
             context.Add(child);
-            Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(101, sensor.Id);
             Assert.Equal(101, child.SensorId);
             Assert.Same(child, Assert.Single(sensor.Attachments));
@@ -302,7 +302,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     context.Attach(sensor);
                     if (delete) context.Remove(sensor);
                     else { sensor.Name = "changed"; sensor.Unit = null; sensor.Version = 9; }
-                    Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                    Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
                     var command = Assert.Single(commands.Items);
                     var predicate = " WHERE AssetId = ? AND Version " + (original is null ? "IS NULL" : "= ?") + ";";
                     Assert.Equal(delete ? "DELETE FROM TphAssets" + predicate
@@ -329,7 +329,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 context.Attach(sensor);
                 if (delete) context.Remove(sensor);
                 else sensor.Name = "changed";
-                var failure = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+                var failure = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
                 Assert.Same(sensor, Assert.Single(failure.Entries).Entity);
                 Assert.Equal(delete ? EntityState.Deleted : EntityState.Modified, context.Entry(sensor).State);
@@ -337,7 +337,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Equal(new object?[] { 103, 7 }, Assert.Single(commands.Items).Inputs.TakeLast(2));
                 AssertClean(context, commands);
                 commands.ZeroRows = false;
-                Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
                 Assert.Equal(delete ? EntityState.Detached : EntityState.Unchanged, context.Entry(sensor).State);
             }
         }
@@ -349,13 +349,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = Table(HierarchyTypes, [101, "Unknown", "unknown", 1, null, null, null, null]) };
             await using var context = Create(mode, commands);
             var query = context.Set<Asset>();
-            var failure = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync())
+            var failure = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken))
                 : Assert.Throws<InvalidOperationException>(() => query.ToList());
             Assert.Contains("Unknown", failure.Message);
             Assert.Empty(context.ChangeTracker.Entries());
             AssertClean(context, commands);
             commands.Results = HierarchyRows();
-            Assert.Equal(4, (async ? await query.ToListAsync() : query.ToList()).Count);
+            Assert.Equal(4, (async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList()).Count);
             AssertClean(context, commands);
         }
 
@@ -369,7 +369,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var sensor = new Sensor { Name = "sensor", Serial = "serial", TenantId = 1 };
             var child = new Attachment { Id = 301, Text = "child", Sensor = sensor };
             context.Add(child);
-            var failure = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var failure = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.Same(error, failure.InnerException);
             Assert.Same(child, Assert.Single(failure.Entries).Entity);
@@ -403,7 +403,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             if (async) Assert.Equal(source.Token, Assert.Single(commands.Items).Token);
             AssertClean(context, commands);
             commands.FailOnWrite = null;
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(EntityState.Unchanged, context.Entry(row).State);
             AssertClean(context, commands);
         }

@@ -29,10 +29,10 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     .Select(child => child.Id).ToList()
             }).DefaultIfEmpty();
             commands.Results = Table([typeof(int), typeof(int), typeof(int)], new object?[] { null, null, null });
-            Assert.Null(Assert.Single(await Run(query, async)));
+            Assert.Null(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int), typeof(int)], [0, 1, 1], [0, 2, 1], [1, 2, 1], [2, null, 1]);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 0, 1, 2 }, result.Select(r => r!.Id));
             Assert.Equal(new[] { 1, 2 }, result[0]!.Children);
             Assert.Equal(new[] { 2 }, result[1]!.Children);
@@ -58,11 +58,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             }).DefaultIfEmpty();
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(int), typeof(int)],
                 new object?[] { null, null, null, null, null });
-            Assert.Null(Assert.Single(await Run(query, async)));
+            Assert.Null(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(int), typeof(int)],
                 [0, null, 107, 1, 1], [0, 4, 109, 2, 1], [1, 4, 109, 2, 1], [2, null, null, null, 1]);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 0, 1, 2 }, result.Select(r => r!.Id));
             Assert.Equal(new int?[] { null, 4 }, result[0]!.Children.Select(c => c.Value));
             Assert.Equal(new[] { 7, 9 }, result[0]!.Children.Select(c => c.Offset));
@@ -89,13 +89,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             }).DefaultIfEmpty();
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(string), typeof(int), typeof(int), typeof(int)],
                 new object?[] { null, null, null, null, null, null, null });
-            Assert.Null(Assert.Single(await Run(query, async)));
+            Assert.Null(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
             Assert.Empty(context.ChangeTracker.Entries());
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(string), typeof(int), typeof(int), typeof(int)],
                 [0, 1, 1, "one", 107, null, 1], [0, 2, 0, "two", 109, 4, 1],
                 [1, 2, 0, "two", 109, 4, 1], [2, null, null, null, null, null, 1]);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 0, 1, 2 }, result.Select(r => r!.Id));
             Assert.Equal(new[] { 1, 2 }, result[0]!.Children.Select(c => c.Id));
             Assert.Equal(new[] { "one", "two" }, result[0]!.Children.Select(c => c.Name));
@@ -129,7 +129,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     .Select(child => child.Id).ToList()
             }).DefaultIfEmpty();
             commands.Results = Table([typeof(int), typeof(int), typeof(int)], [0, 1, 1], [0, 2, 1], [1, 2, 1], [1, 3, 1]);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 0, 1 }, result.Select(r => r!.Id));
             Assert.Equal(new[] { 1, 2 }, result[0]!.Children);
             Assert.Equal(new[] { 2, 3 }, result[1]!.Children);
@@ -138,7 +138,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             floor = 1;
             take = 1;
             commands.Results = Table([typeof(int), typeof(int), typeof(int)], [1, 3, 1], [2, 4, 1]);
-            result = await Run(query, async);
+            result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 1, 2 }, result.Select(r => r!.Id));
             Assert.Equal(new[] { 3 }, result[0]!.Children);
             Assert.Equal(new[] { 4 }, result[1]!.Children);
@@ -177,14 +177,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 AssertClean(context, commands);
                 commands.Failure = null;
                 commands.BeforeFailure = null;
-                Assert.Null(Assert.Single(await Run(query, async)));
+                Assert.Null(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
                 AssertClean(context, commands);
             }
             commands.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int)], [0, "107", 1, 1], [0, "invalid", 2, 1]);
-            await Assert.ThrowsAsync<FormatException>(() => Run(query, async));
+            await Assert.ThrowsAsync<FormatException>(() => Run(query, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(int)], [0, 107, 1, 1], [1, null, null, 1]);
-            var recovered = await Run(query, async);
+            var recovered = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 0, 1 }, recovered.Select(r => r!.Id));
             Assert.Equal(new[] { 7 }, recovered[0]!.Children);
             Assert.Empty(recovered[1]!.Children);
@@ -210,14 +210,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Children = row == null ? null : row.Children
             });
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(int)], [null, 1, null, null]);
-            var missing = Assert.Single(await Run(query, async));
+            var missing = Assert.Single(await Run(query, async, TestContext.Current.CancellationToken));
             Assert.NotNull(missing);
             Assert.Null(missing.ParentId);
             Assert.Null(missing.Children);
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int), typeof(int), typeof(int)],
                 [0, 0, 0, 1], [0, 0, 0, 2], [1, 0, 1, 2], [2, 0, 2, null]);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new int?[] { 0, 1, 2 }, result.Select(r => r.ParentId));
             Assert.Equal(new[] { 1, 2 }, result[0].Children);
             Assert.Equal(new[] { 2 }, result[1].Children);
@@ -237,14 +237,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 [null, null, null], [null, null, 1], [7, "present", 1]) };
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
-            var anonymous = await Run(rows.Select(r => new { r.Value, r.Name }).DefaultIfEmpty(), async);
+            var anonymous = await Run(rows.Select(r => new { r.Value, r.Name }).DefaultIfEmpty(), async, TestContext.Current.CancellationToken);
             Assert.Null(anonymous[0]);
             Assert.NotNull(anonymous[1]);
             Assert.Null(anonymous[1]!.Value);
             Assert.Null(anonymous[1]!.Name);
             Assert.Equal(7, anonymous[2]!.Value);
             Assert.Equal("present", anonymous[2]!.Name);
-            var dto = await Run(rows.Select(r => new ReferenceRow { Value = r.Value, Name = r.Name }).DefaultIfEmpty(), async);
+            var dto = await Run(rows.Select(r => new ReferenceRow { Value = r.Value, Name = r.Name }).DefaultIfEmpty(), async, TestContext.Current.CancellationToken);
             Assert.Null(dto[0]);
             Assert.NotNull(dto[1]);
             Assert.Null(dto[1]!.Value);
@@ -260,10 +260,10 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = Table([typeof(int), typeof(int)], [null, null], [0, 1], [7, 1]) };
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
-            var anonymous = await Run(rows.Select(r => new { r.Id }).DefaultIfEmpty(), async);
+            var anonymous = await Run(rows.Select(r => new { r.Id }).DefaultIfEmpty(), async, TestContext.Current.CancellationToken);
             Assert.Null(anonymous[0]);
             Assert.Equal(new[] { 0, 7 }, anonymous.Skip(1).Select(r => r!.Id));
-            var mapped = await Run(rows.Select(r => new Row { Id = r.Id }).DefaultIfEmpty(), async);
+            var mapped = await Run(rows.Select(r => new Row { Id = r.Id }).DefaultIfEmpty(), async, TestContext.Current.CancellationToken);
             Assert.Null(mapped[0]);
             Assert.Equal(new[] { 0, 7 }, mapped.Skip(1).Select(r => r!.Id));
             Assert.Empty(context.ChangeTracker.Entries());
@@ -277,11 +277,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = Table([typeof(int), typeof(int)], [null, null], [0, 1], [7, 1]) };
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
-            Assert.Equal(new object?[] { null, 0, 7 }, await Run(rows.Select(r => (object)r.Id).DefaultIfEmpty(), async));
+            Assert.Equal(new object?[] { null, 0, 7 }, await Run(rows.Select(r => (object)r.Id).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             commands.Results = Table([typeof(int), typeof(int)], [null, null], [null, 1], [0, 1]);
-            Assert.Equal(new object?[] { null, null, 0 }, await Run(rows.Select(r => (object?)r.Value).DefaultIfEmpty(), async));
+            Assert.Equal(new object?[] { null, null, 0 }, await Run(rows.Select(r => (object?)r.Value).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             commands.Results = Table([typeof(int), typeof(int)], [null, null], [100, 1], [107, 1]);
-            Assert.Equal(new object?[] { null, 0, 7 }, await Run(rows.Select(r => (object)r.Offset).DefaultIfEmpty(), async));
+            Assert.Equal(new object?[] { null, 0, 7 }, await Run(rows.Select(r => (object)r.Offset).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
         }
 
@@ -292,21 +292,21 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = Table([typeof(int), typeof(int)], [null, null], [7, 1]) };
             await using var context = Create(mode, commands);
             var query = context.Set<Row>().Select(r => r.Value!.Value).DefaultIfEmpty();
-            Assert.Equal(new[] { 0, 7 }, await Run(query, async));
+            Assert.Equal(new[] { 0, 7 }, await Run(query, async, TestContext.Current.CancellationToken));
             commands.Results = Table([typeof(int), typeof(int)], [null, 1]);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int)], [9, 1]);
-            Assert.Equal(new[] { 9 }, await Run(query, async));
+            Assert.Equal(new[] { 9 }, await Run(query, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
             var computed = context.Set<Row>().Select(r => r.Value!.Value + 1).DefaultIfEmpty();
             commands.Results = Table([typeof(int), typeof(int)], [null, null], [8, 1]);
-            Assert.Equal(new[] { 0, 8 }, await Run(computed, async));
+            Assert.Equal(new[] { 0, 8 }, await Run(computed, async, TestContext.Current.CancellationToken));
             commands.Results = Table([typeof(int), typeof(int)], [null, 1]);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(computed, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(computed, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int)], [null, null], [7, 1]);
-            Assert.Equal(new[] { 0, 7 }, await Run(context.Set<Row>().Select(r => r.Value ?? 7).DefaultIfEmpty(), async));
+            Assert.Equal(new[] { 0, 7 }, await Run(context.Set<Row>().Select(r => r.Value ?? 7).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
         }
 
@@ -325,11 +325,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = Table([typeof(int), typeof(int), typeof(int)], [null, null, null], [7, null, 1]) };
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
-            var constructed = await Run(rows.Select(r => new ConstructorRow(r.Id, r.Value)).DefaultIfEmpty(), async);
+            var constructed = await Run(rows.Select(r => new ConstructorRow(r.Id, r.Value)).DefaultIfEmpty(), async, TestContext.Current.CancellationToken);
             Assert.Null(constructed[0]);
             Assert.Equal(new ConstructorRow(7, null), constructed[1]);
             commands.Results = Table([typeof(int), typeof(int), typeof(int)], [1, null, 1], [0, null, 1]);
-            var nested = await Run(rows.Select(r => new { r.Value }).DefaultIfEmpty().DefaultIfEmpty(), async);
+            var nested = await Run(rows.Select(r => new { r.Value }).DefaultIfEmpty().DefaultIfEmpty(), async, TestContext.Current.CancellationToken);
             Assert.Null(nested[0]);
             Assert.NotNull(nested[1]);
             Assert.Null(nested[1]!.Value);
@@ -347,7 +347,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = rows.SelectMany(parent => rows.Where(child => child.Id > parent.Id).OrderBy(child => child.Id).Take(1)
                 .Select(child => new { child.Id, child.Value }).DefaultIfEmpty(),
                 (parent, child) => new { Parent = parent.Id, Child = child });
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 1, 2 }, result.Select(r => r.Parent));
             Assert.Null(result[0].Child);
             Assert.Equal(3, result[1].Child!.Id);
@@ -365,7 +365,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 [null, null, null, null, null, null], [null, 1, 1, "one", 107, 1]) };
             await using var context = Create(mode, commands);
             var query = context.Set<Row>().Select(r => new { r.Value, Entity = r }).DefaultIfEmpty();
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Null(result[0]);
             Assert.Null(result[1]!.Value);
             Assert.Equal(1, result[1]!.Entity.Id);
@@ -374,7 +374,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             AssertClean(context, commands);
             context.ChangeTracker.Clear();
             commands.Results = Table([typeof(int)], new object?[] { null });
-            var explicitProjection = await Run(query.Select(row => new { Value = row == null ? null : row.Value }), async);
+            var explicitProjection = await Run(query.Select(row => new { Value = row == null ? null : row.Value }), async, TestContext.Current.CancellationToken);
             Assert.NotNull(Assert.Single(explicitProjection));
             Assert.Null(explicitProjection[0].Value);
             Assert.Empty(context.ChangeTracker.Entries());
@@ -396,11 +396,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 floor = current;
                 commands.Results = Table([typeof(int)], [7]);
-                Assert.Equal(new[] { 7 }, await Run(reference, async));
+                Assert.Equal(new[] { 7 }, await Run(reference, async, TestContext.Current.CancellationToken));
                 Assert.Equal(new object?[] { current }, commands.Items[^1].Inputs);
                 Assert.Contains("IS NOT NULL", commands.Items[^1].Sql);
                 commands.Results = Table([typeof(int), typeof(int)], [7, 1]);
-                Assert.Equal(new[] { 7 }, await Run(required, async));
+                Assert.Equal(new[] { 7 }, await Run(required, async, TestContext.Current.CancellationToken));
                 Assert.Equal(new object?[] { current }, commands.Items[^1].Inputs);
                 Assert.Contains("CASE", commands.Items[^1].Sql);
                 Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
@@ -416,21 +416,21 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>().Where(r => r.Id > 20);
             commands.Results = Table([typeof(int)], [0]);
-            Assert.Equal(new[] { 0 }, await Run(rows.Select(r => r.Id).DefaultIfEmpty(), async));
+            Assert.Equal(new[] { 0 }, await Run(rows.Select(r => r.Id).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             Assert.Contains("COALESCE(", commands.Items[^1].Sql);
             commands.Results = Table([typeof(int)], new object?[] { null });
-            Assert.Equal(new int?[] { null }, await Run(rows.Select(r => r.Value).DefaultIfEmpty(), async));
+            Assert.Equal(new int?[] { null }, await Run(rows.Select(r => r.Value).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
             commands.Results = Table([typeof(string)], new object?[] { null });
-            Assert.Equal(new string?[] { null }, await Run(rows.Select(r => r.Name).DefaultIfEmpty(), async));
+            Assert.Equal(new string?[] { null }, await Run(rows.Select(r => r.Name).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
             commands.Results = Table([typeof(int)], [0]);
-            Assert.Equal(new[] { false }, await Run(rows.Select(r => r.Active).DefaultIfEmpty(), async));
+            Assert.Equal(new[] { false }, await Run(rows.Select(r => r.Active).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             commands.Results = Table([typeof(int)], new object?[] { null });
-            Assert.Equal(new bool?[] { null }, await Run(rows.Select(r => (bool?)r.Active).DefaultIfEmpty(), async));
+            Assert.Equal(new bool?[] { null }, await Run(rows.Select(r => (bool?)r.Active).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
             commands.Results = Table([typeof(int)], [8], [null]);
-            Assert.Equal(new int?[] { 8, null }, await Run(rows.Select(r => r.Value).DefaultIfEmpty(), async));
+            Assert.Equal(new int?[] { 8, null }, await Run(rows.Select(r => r.Value).DefaultIfEmpty(), async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
         }
 
@@ -445,7 +445,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             foreach (var value in new[] { 0, -5, 7 })
             {
                 threshold = value;
-                Assert.Equal(new[] { 0, -5 }, await Run(query, async));
+                Assert.Equal(new[] { 0, -5 }, await Run(query, async, TestContext.Current.CancellationToken));
                 var command = commands.Items[^1];
                 Assert.Contains("COALESCE(d.Offset, 100)", command.Sql);
                 Assert.Contains("WHERE COALESCE(d.Offset, 100) >= ?", command.Sql);
@@ -454,7 +454,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             }
             commands.Results = Table([typeof(int)], [null], [100]);
             var nullable = context.Set<Row>().Select(r => (int?)r.Offset).DefaultIfEmpty();
-            Assert.Equal(new int?[] { null, 0 }, await Run(nullable, async));
+            Assert.Equal(new int?[] { null, 0 }, await Run(nullable, async, TestContext.Current.CancellationToken));
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
             AssertClean(context, commands);
         }
@@ -475,7 +475,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 floor = value;
                 commands.Results = Table([typeof(int), typeof(int)], [1, 2], [4, 0]);
-                var result = await Run(integral, async);
+                var result = await Run(integral, async, TestContext.Current.CancellationToken);
                 Assert.Equal(new[] { 1, 4 }, result.Select(r => r.Parent));
                 Assert.Equal(new[] { 2, 0 }, result.Select(r => r.Child));
                 var command = commands.Items[^1];
@@ -491,7 +491,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             commands.Results = Table([typeof(int), typeof(int)], [1, 7], [3, null], [4, null]);
             var nullable = rows.SelectMany(parent => rows.Where(child => child.Id > parent.Id).OrderBy(child => child.Id).Take(1)
                 .Select(child => child.Value).DefaultIfEmpty(), (parent, child) => new { Parent = parent.Id, Child = child });
-            var optional = await Run(nullable, async);
+            var optional = await Run(nullable, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 1, 3, 4 }, optional.Select(r => r.Parent));
             Assert.Equal(new int?[] { 7, null, null }, optional.Select(r => r.Child));
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
@@ -509,7 +509,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = rows.SelectMany(parent => rows.Where(child => child.Id > parent.Id).OrderBy(child => child.Id).Take(1)
                 .Select(child => new { child.Id, child.Value }).DefaultIfEmpty(),
                 (parent, child) => new { Parent = parent.Id, Child = child!.Id, child.Value });
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 2 }, result.Select(r => r.Child));
             Assert.All(result, r => Assert.Null(r.Value));
             var sql = commands.Items[^1].Sql;
@@ -518,7 +518,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Contains("LEFT JOIN (", sql);
             AssertClean(context, commands);
             commands.Results = Table([typeof(int), typeof(int), typeof(int)], [4, null, null]);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
         }
 
@@ -531,16 +531,16 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Row>().Where(r => r.Id > 20).DefaultIfEmpty();
-            Assert.Null(Assert.Single(await Run(query, async)));
+            Assert.Null(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
             Assert.Empty(context.ChangeTracker.Entries());
             commands.Results = Table([typeof(int), typeof(int), typeof(string), typeof(int), typeof(int)], [21, 1, "one", 107, null]);
-            var first = Assert.IsType<Row>(Assert.Single(await Run(query, async)));
+            var first = Assert.IsType<Row>(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
             Assert.Equal(21, first.Id);
             Assert.True(first.Active);
             Assert.Equal("one", first.Name);
             Assert.Equal(7, first.Offset);
             Assert.Null(first.Value);
-            var second = Assert.Single(await Run(query, async));
+            var second = Assert.Single(await Run(query, async, TestContext.Current.CancellationToken));
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll, ReferenceEquals(first, second));
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll ? 1 : 0, context.ChangeTracker.Entries().Count());
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
@@ -555,19 +555,19 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
             var explicitCoalesce = rows.Select(r => (int?)(r.Value ?? 7)).DefaultIfEmpty();
-            Assert.Equal(new int?[] { 7, null }, await Run(explicitCoalesce, async));
+            Assert.Equal(new int?[] { 7, null }, await Run(explicitCoalesce, async, TestContext.Current.CancellationToken));
             Assert.Single(Regex.Matches(commands.Items[^1].Sql, "COALESCE"));
             Assert.Contains(".Value, 7)", commands.Items[^1].Sql);
             commands.Results = Table([typeof(double)], new object?[] { null });
             var nullable = rows.Where(r => r.Id < 0).Select(r => r.Value).DefaultIfEmpty();
-            Assert.Null(async ? await nullable.AverageAsync() : nullable.Average());
+            Assert.Null(async ? await nullable.AverageAsync(cancellationToken: TestContext.Current.CancellationToken) : nullable.Average());
             Assert.Contains("AVG(", commands.Items[^1].Sql);
             Assert.DoesNotContain("COALESCE", commands.Items[^1].Sql);
             commands.Results = Table([typeof(int)], [0]);
-            Assert.Equal(0, async ? await nullable.SumAsync() : nullable.Sum());
+            Assert.Equal(0, async ? await nullable.SumAsync(cancellationToken: TestContext.Current.CancellationToken) : nullable.Sum());
             Assert.Contains("SUM(", commands.Items[^1].Sql);
             commands.Results = Table([typeof(int)], [1]);
-            Assert.Equal(1, async ? await nullable.CountAsync() : nullable.Count());
+            Assert.Equal(1, async ? await nullable.CountAsync(cancellationToken: TestContext.Current.CancellationToken) : nullable.Count());
             Assert.Contains("COUNT(*)", commands.Items[^1].Sql);
             AssertClean(context, commands);
         }
@@ -579,8 +579,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands();
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(rows.DefaultIfEmpty(new Row { Id = 42 }), async));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(rows.Select(r => r.Id).DefaultIfEmpty().Where(value => Local(value)), async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(rows.DefaultIfEmpty(new Row { Id = 42 }), async, TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(rows.Select(r => r.Id).DefaultIfEmpty().Where(value => Local(value)), async, TestContext.Current.CancellationToken));
             Assert.Equal(0, commands.Openings.Count);
             Assert.Empty(commands.Items);
             AssertClean(context, commands);
@@ -603,14 +603,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 if (async) Assert.Equal(source.Token, commands.Items[^1].Token);
                 AssertClean(context, commands);
                 commands.Failure = null;
-                Assert.Null(Assert.Single(await Run(query, async)));
+                Assert.Null(Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
                 AssertClean(context, commands);
             }
             commands.Results = Table([typeof(string)], ["invalid"]);
-            await Assert.ThrowsAsync<FormatException>(() => Run(query, async));
+            await Assert.ThrowsAsync<FormatException>(() => Run(query, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
             commands.Results = Table([typeof(int)], [9]);
-            Assert.Equal(9, Assert.Single(await Run(query, async)));
+            Assert.Equal(9, Assert.Single(await Run(query, async, TestContext.Current.CancellationToken)));
             AssertClean(context, commands);
         }
 

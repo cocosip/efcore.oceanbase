@@ -153,7 +153,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                         var error = await Assert.ThrowsAsync<OceanBaseException>(async () =>
                         {
                             var query = context.Database.SqlQueryRaw<int>(missingSql);
-                            if (async) await query.ToArrayAsync(); else query.ToArray();
+                            if (async) await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken); else query.ToArray();
                         });
                         Assert.NotEqual(0, error.ServerErrorCode);
                         Assert.False(error.IsExecutionOutcomeUnknown);

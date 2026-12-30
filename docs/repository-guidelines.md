@@ -81,10 +81,10 @@ Every provider feature has a unit or relational test that proves its generated S
 registration. Live tests are separate and must record the OceanBase server version, tenant mode, transport,
 authentication, client runtime and provider options.
 
-All test projects run through VSTest as selected by the root `global.json`. Unit, functional, consumer
-and live tests use xUnit v3 through the official `xunit.v3.mtp-off` package. SpecificationTests remains
-on xUnit v2 because the EF Core 8 specification-test package is compiled against xUnit v2. Test runs keep
-the VSTest TRX logger.
+Unit, functional, consumer and live tests use `xunit.v3` through Microsoft.Testing.Platform as selected
+by the root `global.json`. SpecificationTests remains on xUnit v2 with `xunit.runner.visualstudio`
+because the EF Core 8 specification-test package is compiled against xUnit v2; it is excluded from the
+MTP solution run and executed through `dotnet vstest`.
 
 Required test layers are:
 

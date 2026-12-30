@@ -31,7 +31,7 @@ public sealed class StringLiteralFunctionalTests
         var capture = new Capture(table);
         await using var context = Create(mode, capture);
         var query = context.Set<Row>().Where(row => row.Name == Text).Select(row => row.Name);
-        Assert.Equal(Text, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+        Assert.Equal(Text, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
         Assert.Contains(mode == OceanBaseCompatibilityMode.Oracle ? OracleLiteral : MySqlLiteral,
             Assert.Single(capture.Sql));
     }
@@ -66,7 +66,7 @@ public sealed class StringLiteralFunctionalTests
         var capture = new Capture(table);
         await using var context = Create(mode, capture);
         var query = context.Set<Row>().Where(row => row.PlainName == Text).Select(row => row.PlainName);
-        Assert.Equal(Text, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+        Assert.Equal(Text, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
         Assert.Contains(mode == OceanBaseCompatibilityMode.Oracle ? OracleOrdinaryLiteral : MySqlLiteral,
             Assert.Single(capture.Sql));
     }

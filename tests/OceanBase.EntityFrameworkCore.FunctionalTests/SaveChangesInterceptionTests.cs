@@ -36,7 +36,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands, diagnostics);
             var row = new Row { Id = 7, Name = "changed", Version = 11 };
             context.Entry(row).State = EntityState.Modified;
-            var error = await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(context, async));
+            var error = await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(context, async, token: TestContext.Current.CancellationToken));
             var payload = Assert.IsType<ConcurrencyExceptionEventData>(Assert.Single(diagnostics));
             Assert.Same(error, payload.Exception);
             Assert.Same(context, payload.Context);
@@ -60,8 +60,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var key = context.Entry(row).Property(entity => entity.Id);
                 Assert.True(key.IsTemporary);
                 var temporary = key.CurrentValue;
-                Assert.Equal(1, await Save(context, async, accept));
-                AssertConflict(probe, diagnostics, context, row, async, default);
+                Assert.Equal(1, await Save(context, async, accept, TestContext.Current.CancellationToken));
+                AssertConflict(probe, diagnostics, context, row, async, TestContext.Current.CancellationToken);
                 Assert.Equal(!accept, key.IsTemporary);
                 Assert.Equal(accept ? 0 : temporary, key.CurrentValue);
                 Assert.Equal(0, row.Id);
@@ -173,14 +173,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.Entry(row).State = EntityState.Modified;
             if (fail)
             {
-                var error = await Assert.ThrowsAsync<DbUpdateException>(() => Save(context, async));
+                var error = await Assert.ThrowsAsync<DbUpdateException>(() => Save(context, async, token: TestContext.Current.CancellationToken));
                 Assert.Same(failure, error.InnerException);
                 Assert.Same(row, Assert.Single(error.Entries).Entity);
                 Assert.Equal(1, probe.Failed);
             }
             else
             {
-                Assert.Equal(1, await Save(context, async));
+                Assert.Equal(1, await Save(context, async, token: TestContext.Current.CancellationToken));
                 Assert.Equal(42, row.Version);
                 Assert.Equal(1, probe.Completed);
             }
@@ -235,8 +235,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var second = new Row { Id = 8, Name = "second", Version = 12 };
             context.Entry(first).State = EntityState.Modified;
             context.Entry(second).State = EntityState.Modified;
-            Assert.Equal(2, await Save(context, async, accept));
-            AssertConflict(suppressor, diagnostics, context, first, async, default);
+            Assert.Equal(2, await Save(context, async, accept, TestContext.Current.CancellationToken));
+            AssertConflict(suppressor, diagnostics, context, first, async, TestContext.Current.CancellationToken);
             Assert.Same(suppressor.Conflict, observer.Conflict);
             Assert.True(observer.ReceivedSuppression);
             Assert.Equal(11, first.Version);

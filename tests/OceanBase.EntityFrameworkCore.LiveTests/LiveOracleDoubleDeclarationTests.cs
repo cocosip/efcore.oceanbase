@@ -48,7 +48,7 @@ public sealed class LiveOracleDoubleDeclarationTests
             var invalid = new Row { Id = 2, Fixed = 123.456789123d };
             context.Add(invalid);
             var writes = observer.ParameterWrites;
-            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsAssignableFrom<ArgumentException>(error.InnerException);
             Assert.Same(invalid, Assert.Single(error.Entries).Entity);

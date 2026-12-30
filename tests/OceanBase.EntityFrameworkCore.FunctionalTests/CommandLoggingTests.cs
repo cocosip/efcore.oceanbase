@@ -32,7 +32,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var secret = "secret @p ?";
             var query = context.Set<Row>().Where(row => row.Name == secret).Select(row => row.Id);
 
-            var values = async ? await query.ToListAsync() : query.ToList();
+            var values = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
 
             Assert.Equal([42], values);
             var log = string.Join(Environment.NewLine, messages);
@@ -65,7 +65,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
 
             if (async)
             {
-                Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync()));
+                Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
             }
             else
             {

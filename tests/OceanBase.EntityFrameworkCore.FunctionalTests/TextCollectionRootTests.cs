@@ -45,7 +45,7 @@ public sealed class TextCollectionRootTests
                 table.Rows.Add(DBNull.Value);
             }
 
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(input.Length == 0 ? [] : new string?[] { "reader", null }, result);
             Assert.Equal(input, values);
             var sql = Assert.Single(capture.Sql);
@@ -85,7 +85,7 @@ public sealed class TextCollectionRootTests
                 table.Rows.Add(DBNull.Value);
             }
 
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(input.Length == 0 ? [] : new string?[] { "reader", null }, result);
             var sql = Assert.Single(capture.Sql);
             Assert.DoesNotContain("IN ()", sql);
@@ -112,7 +112,7 @@ public sealed class TextCollectionRootTests
         var query = context.ConvertedRows
             .Where(row => values.Contains(row.Text)).Select(row => row.Text);
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(new[] { "reader" }, result);
         Assert.Equal(new object?[] { "one!", "two!" }, capture.Inputs.Select(parameter => parameter.Value));
         Assert.All(capture.Inputs, parameter => Assert.Equal(DbType.String, parameter.DbType));
@@ -135,7 +135,7 @@ public sealed class TextCollectionRootTests
         string?[] values = ["one", "two"];
         var query = context.ConvertedRows.SelectMany(row => values.Where(value => value != row.Text));
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(new[] { "reader" }, result);
         Assert.Equal(new object?[] { "one!", "two!" }, capture.Inputs.Select(parameter => parameter.Value));
         Assert.All(capture.Inputs, parameter => Assert.Equal(DbType.String, parameter.DbType));
@@ -147,7 +147,7 @@ public sealed class TextCollectionRootTests
         capture.Sql.Clear();
         capture.Inputs.Clear();
         table.Rows.Clear();
-        var empty = async ? await query.ToListAsync() : query.ToList();
+        var empty = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Empty(empty);
         Assert.Empty(capture.Inputs);
         Assert.Contains("WHERE 1 = 0", Assert.Single(capture.Sql));

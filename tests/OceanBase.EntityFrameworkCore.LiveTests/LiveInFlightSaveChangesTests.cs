@@ -55,13 +55,13 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                         await Task.Delay(350);
                         Assert.False(update.IsCompleted);
                         cancellation.Cancel();
-                        error = await Record.ExceptionAsync(() => update.WaitAsync(TimeSpan.FromSeconds(8)));
+                        error = await Record.ExceptionAsync(() => update.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken));
                     }
                     finally
                     {
                         cancellation.Cancel();
                         await held.RollbackAsync();
-                        await Record.ExceptionAsync(() => update.WaitAsync(TimeSpan.FromSeconds(8)));
+                        await Record.ExceptionAsync(() => update.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken));
                     }
 
                     Assert.NotNull(error);

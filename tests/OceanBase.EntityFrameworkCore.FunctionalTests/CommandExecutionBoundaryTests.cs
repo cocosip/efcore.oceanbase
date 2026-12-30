@@ -33,7 +33,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<Row>().OrderBy(r => r.Id).Select(r => r.Id);
             if (async)
             {
-                await using var iterator = query.AsAsyncEnumerable().GetAsyncEnumerator();
+                await using var iterator = query.AsAsyncEnumerable().GetAsyncEnumerator(Xunit.TestContext.Current.CancellationToken);
                 Assert.Equal(0, commands.Executions);
                 Assert.True(await iterator.MoveNextAsync());
                 Assert.Equal(1, iterator.Current);
@@ -51,7 +51,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.True(commands.Readers[0].Disposed);
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
             commands.ReturnedRows = [4];
-            Assert.Equal(new[] { 4 }, async ? await query.ToArrayAsync() : query.ToArray());
+            Assert.Equal(new[] { 4 }, async ? await query.ToArrayAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToArray());
             Assert.Equal(2, commands.Executions);
             Assert.All(commands.Readers, reader => Assert.True(reader.Disposed));
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
@@ -99,7 +99,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
                 commands.BeforeRead = null;
                 commands.ReturnedRows = [7];
-                Assert.Equal(new[] { 7 }, async ? await query.ToArrayAsync() : query.ToArray());
+                Assert.Equal(new[] { 7 }, async ? await query.ToArrayAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToArray());
                 Assert.Equal(2, commands.Executions);
                 Assert.All(commands.Readers, item => Assert.True(item.Disposed));
                 Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
@@ -131,7 +131,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.True(reader.Disposed);
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
             commands.ReturnedRows = [7];
-            Assert.Equal(new[] { 7 }, await query.ToArrayAsync());
+            Assert.Equal(new[] { 7 }, await query.ToArrayAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             Assert.Equal(2, commands.Executions);
             Assert.All(commands.Readers, item => Assert.True(item.Disposed));
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
@@ -147,7 +147,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 using var cancellation = new CancellationTokenSource();
                 var commands = new CommandProbe(null) { ReturnedRows = [1, 2] };
                 await using var context = CreateEnumerationContext(mode, commands);
-                if (async) await context.Database.OpenConnectionAsync(); else context.Database.OpenConnection();
+                if (async) await context.Database.OpenConnectionAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken); else context.Database.OpenConnection();
                 var failure = outcome == "cancel" ? (Exception)new OperationCanceledException(cancellation.Token)
                     : new InvalidOperationException("read failed with caller lease");
                 commands.BeforeRead = (read, token) =>
@@ -185,7 +185,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
                 commands.BeforeRead = null;
                 commands.ReturnedRows = [9];
-                Assert.Equal(new[] { 9 }, async ? await query.ToArrayAsync() : query.ToArray());
+                Assert.Equal(new[] { 9 }, async ? await query.ToArrayAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToArray());
                 Assert.Equal(2, commands.Executions);
                 Assert.All(commands.Readers, reader => Assert.True(reader.Disposed));
                 Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
@@ -204,7 +204,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Row first;
             if (async)
             {
-                await using var iterator = query.AsAsyncEnumerable().GetAsyncEnumerator();
+                await using var iterator = query.AsAsyncEnumerable().GetAsyncEnumerator(Xunit.TestContext.Current.CancellationToken);
                 Assert.True(await iterator.MoveNextAsync());
                 first = iterator.Current;
                 Assert.True(await iterator.MoveNextAsync());
@@ -224,7 +224,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.True(commands.Readers[0].Disposed);
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
             commands.ReturnedRows = [1];
-            var again = Assert.Single(async ? await query.ToArrayAsync() : query.ToArray());
+            var again = Assert.Single(async ? await query.ToArrayAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToArray());
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll, ReferenceEquals(first, again));
             Assert.All(commands.Readers, reader => Assert.True(reader.Disposed));
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
@@ -296,7 +296,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
 
             if (async)
             {
-                await Assert.ThrowsAsync<OperationCanceledException>(() => query.ToListAsync());
+                await Assert.ThrowsAsync<OperationCanceledException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             }
             else
             {
@@ -306,7 +306,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             commands.Failure = null;
             commands.ReturnedRows = [42];
 
-            var values = async ? await query.ToListAsync() : query.ToList();
+            var values = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal([42], values);
             Assert.Equal(2, commands.Executions);
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
@@ -328,13 +328,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.False(configured.UseAffectedRows);
             var query = context.Set<Row>().Select(row => row.Id);
 
-            var first = async ? await query.ToListAsync() : query.ToList();
+            var first = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal([1, 2], first);
             Assert.True(Assert.Single(commands.Readers).Disposed);
             Assert.Equal(ConnectionState.Closed, native.State);
 
             commands.ReturnedRows = [3];
-            var second = async ? await query.ToListAsync() : query.ToList();
+            var second = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal([3], second);
             Assert.Equal(2, commands.Executions);
             Assert.All(commands.Readers, reader => Assert.True(reader.Disposed));

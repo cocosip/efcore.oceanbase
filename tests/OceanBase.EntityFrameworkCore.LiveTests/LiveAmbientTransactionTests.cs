@@ -61,17 +61,17 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                         using (var suppressed = new TransactionScope(TransactionScopeOption.Suppress,
                             TransactionScopeAsyncFlowOption.Enabled))
                         {
-                            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.OpenConnectionAsync());
+                            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken));
                             else Assert.Throws<InvalidOperationException>(() => context.Database.OpenConnection());
                         }
                         using (var nested = new TransactionScope(TransactionScopeOption.RequiresNew,
                             TransactionScopeAsyncFlowOption.Enabled))
                         {
-                            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.OpenConnectionAsync());
+                            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken));
                             else Assert.Throws<InvalidOperationException>(() => context.Database.OpenConnection());
                         }
                         Assert.Equal(2, async ? await context.Set<Row>().CountAsync() : context.Set<Row>().Count());
-                        if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.BeginTransactionAsync());
+                        if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken));
                         else Assert.Throws<InvalidOperationException>(() => context.Database.BeginTransaction());
                         if (complete) scope.Complete();
                     }

@@ -35,7 +35,7 @@ public sealed class CopySignFunctionalTests
             .Where(row => Math.CopySign(row.Input!.Value, row.Sign!.Value) > 0)
             .Select(row => (double?)Math.CopySign(row.Input!.Value, row.Sign!.Value));
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal(new double?[] { 2.5d, null }, result);
         var sql = Assert.Single(capture.Sql);

@@ -52,7 +52,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture { HasTables = true };
             await using var context = Create(mode, capture);
-            Assert.False(async ? await context.Database.EnsureCreatedAsync() : context.Database.EnsureCreated());
+            Assert.False(async ? await context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.EnsureCreated());
             Assert.Equal(2, capture.Commands.Count);
             Assert.All(capture.Commands, c => Assert.StartsWith("SELECT", c.Sql));
             AssertBalanced(context);
@@ -64,7 +64,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture { HasSequences = true };
             await using var context = Create(mode, capture, "sequence-only");
-            Assert.False(async ? await context.Database.EnsureCreatedAsync() : context.Database.EnsureCreated());
+            Assert.False(async ? await context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.EnsureCreated());
             Assert.Equal(3, capture.Commands.Count);
             Assert.Contains(mode == OceanBaseCompatibilityMode.Oracle ? "ALL_SEQUENCES" : "DBA_SEQUENCES", capture.Commands[2].Sql);
             AssertBalanced(context);
@@ -80,7 +80,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             if (async) await connection.OpenAsync(CancellationToken.None);
             else connection.Open();
             var creator = context.GetService<IRelationalDatabaseCreator>();
-            if (async) await creator.CreateTablesAsync();
+            if (async) await creator.CreateTablesAsync(Xunit.TestContext.Current.CancellationToken);
             else creator.CreateTables();
             Assert.Equal(2, capture.Commands.Count);
             Assert.StartsWith("CREATE TABLE", capture.Commands[1].Sql);
@@ -98,7 +98,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 var capture = new Capture();
                 await using var context = Create(mode, capture, shape);
-                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync());
+                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken));
                 else Assert.Throws<NotSupportedException>(() => context.Database.EnsureCreated());
                 Assert.Empty(capture.Commands);
                 Assert.Equal(0, capture.Opens);
@@ -111,7 +111,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture { Scope = "other" };
             await using var context = Create(mode, capture);
-            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.EnsureCreatedAsync());
+            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidOperationException>(() => context.Database.EnsureCreated());
             Assert.Single(capture.Commands);
             AssertBalanced(context);
@@ -124,7 +124,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var failure = new InvalidOperationException("synthetic DDL failure");
             var capture = new Capture { Failure = failure };
             await using var context = Create(mode, capture);
-            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.EnsureCreatedAsync())
+            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<InvalidOperationException>(() => context.Database.EnsureCreated());
             Assert.Same(failure, actual);
             Assert.Equal(3, capture.Commands.Count);
@@ -140,7 +140,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, capture);
             using (var transaction = new System.Transactions.TransactionScope(System.Transactions.TransactionScopeAsyncFlowOption.Enabled))
             {
-                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync());
+                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken));
                 else Assert.Throws<NotSupportedException>(() => context.Database.EnsureCreated());
             }
             Assert.Equal(0, capture.Opens);
@@ -168,10 +168,10 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture();
             await using (var empty = Create(mode, capture, "empty"))
-                Assert.False(async ? await empty.Database.EnsureCreatedAsync() : empty.Database.EnsureCreated());
+                Assert.False(async ? await empty.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken) : empty.Database.EnsureCreated());
             Assert.Equal(0, capture.Opens);
             await using var qualified = Create(mode, capture, "qualified");
-            Assert.True(async ? await qualified.Database.EnsureCreatedAsync() : qualified.Database.EnsureCreated());
+            Assert.True(async ? await qualified.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken) : qualified.Database.EnsureCreated());
             Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? "`owned`.`Rows`" : "\"owned\".\"Rows\"", capture.Commands[2].Sql);
             AssertBalanced(qualified);
         }
@@ -212,7 +212,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, capture, "cleanup");
             var failure = new InvalidOperationException("cleanup failed");
             Assert.IsType<CleanupConnection>(context.GetService<IRelationalConnection>()).Failure = failure;
-            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.EnsureCreatedAsync())
+            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<InvalidOperationException>(() => context.Database.EnsureCreated());
             Assert.Same(failure, actual);
             AssertBalanced(context);
@@ -227,7 +227,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             using var native = new CallerTransaction(context.Database.GetDbConnection());
             await using var transaction = context.Database.UseTransaction(native)!;
             var opens = capture.Opens;
-            if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync());
+            if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<NotSupportedException>(() => context.Database.EnsureCreated());
             Assert.Same(transaction, context.Database.CurrentTransaction);
             Assert.Equal(opens, capture.Opens);

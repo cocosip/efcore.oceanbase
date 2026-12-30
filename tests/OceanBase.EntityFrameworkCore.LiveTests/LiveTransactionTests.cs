@@ -67,7 +67,7 @@ public sealed class LiveTransactionTests
                         }
                         else
                         {
-                            var error = await Assert.ThrowsAsync<DbUpdateException>(() => Save());
+                            var error = await Assert.ThrowsAsync<DbUpdateException>(() => Save(TestContext.Current.CancellationToken));
                             Assert.Equal(mode == OceanBaseCompatibilityMode.MySql ? 1062 : 1,
                                 Assert.IsType<OceanBaseException>(error.InnerException).ServerErrorCode);
                             Assert.Same(child, Assert.Single(error.Entries).Entity);

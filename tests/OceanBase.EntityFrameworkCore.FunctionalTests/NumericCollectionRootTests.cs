@@ -178,7 +178,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 values = input;
                 capture.Inputs.Clear();
                 capture.Sql.Clear();
-                Assert.Equal(new decimal?[] { 17.25m, null }, async ? await query.ToListAsync() : query.ToList());
+                Assert.Equal(new decimal?[] { 17.25m, null }, async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 var sql = Assert.Single(capture.Sql);
                 Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS DOUBLE)" : " AS BINARY_DOUBLE)", sql);
                 Assert.Equal(input.Length == 0, sql.Contains("WHERE 1 = 0", StringComparison.Ordinal));
@@ -196,7 +196,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             int?[] integers = [null, 17, int.MaxValue, 17];
             var integerQuery = integerContext.Set<IntegerConvertedRow>().Where(row => integers.Where(value => value > row.Value)
                 .Contains(row.Value)).Select(row => row.Value);
-            Assert.Equal(17, Assert.Single(async ? await integerQuery.ToListAsync() : integerQuery.ToList()));
+            Assert.Equal(17, Assert.Single(async ? await integerQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : integerQuery.ToList()));
             Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS DECIMAL(65,30))" : " AS NUMBER)", Assert.Single(decimalCapture.Sql));
             Assert.All(decimalCapture.Inputs, parameter => { Assert.Equal(DbType.Decimal, parameter.DbType); Assert.Equal(0, parameter.Precision); Assert.Equal(0, parameter.Scale); });
             Assert.Equal(new decimal[] { 17m, int.MaxValue, 17m }, decimalCapture.Inputs.Where(parameter => parameter.Value is not DBNull)
@@ -210,14 +210,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             double?[] doubles = [null, 0d, 17.25d, float.MaxValue, 17.25d];
             var singleQuery = singleContext.Set<SingleConvertedRow>().Where(row => doubles.Where(value => value > row.Value)
                 .Contains(row.Value)).Select(row => row.Value);
-            Assert.Equal(17.25d, Assert.Single(async ? await singleQuery.ToListAsync() : singleQuery.ToList()));
+            Assert.Equal(17.25d, Assert.Single(async ? await singleQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : singleQuery.ToList()));
             Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS FLOAT)" : " AS BINARY_FLOAT)", Assert.Single(singleCapture.Sql));
             Assert.All(singleCapture.Inputs, parameter => Assert.Equal(DbType.Single, parameter.DbType));
             Assert.Equal(new float[] { 0f, 17.25f, float.MaxValue, 17.25f }, singleCapture.Inputs.Where(parameter => parameter.Value is not DBNull)
                 .Select(parameter => Assert.IsType<float>(parameter.Value)));
             singleCapture.Sql.Clear();
             doubles = [double.MaxValue];
-            if (async) await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => singleQuery.ToListAsync());
+            if (async) await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => singleQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<ArgumentOutOfRangeException>(() => singleQuery.ToList());
             Assert.Empty(singleCapture.Sql);
         }
@@ -238,7 +238,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             foreach (var invalid in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity })
             {
                 values = [1d, invalid];
-                if (async) await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => query.ToListAsync());
+                if (async) await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
                 else Assert.Throws<ArgumentOutOfRangeException>(() => query.ToList());
                 Assert.Empty(capture.Sql);
             }
@@ -270,7 +270,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     table.Rows.Clear();
                     var expected = item.Scalar ? new decimal?[] { input.FirstOrDefault() } : input;
                     foreach (var value in expected) table.Rows.Add(value.HasValue ? new OceanBaseDecimal(value.Value + 100m) : DBNull.Value);
-                    Assert.Equal(expected, async ? await item.Query.ToListAsync() : item.Query.ToList());
+                    Assert.Equal(expected, async ? await item.Query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : item.Query.ToList());
                     var sql = Assert.Single(capture.Sql);
                     Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS DOUBLE)" : " AS BINARY_DOUBLE)", sql);
                     Assert.Equal(input.Length == 0, sql.Contains("WHERE 1 = 0", StringComparison.Ordinal));
@@ -294,7 +294,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 First = values.Where(value => value > row.Value).FirstOrDefault(),
                 Second = values.Where(value => value > row.Other).FirstOrDefault()
             });
-            var pair = Assert.Single(async ? await pairQuery.ToListAsync() : pairQuery.ToList());
+            var pair = Assert.Single(async ? await pairQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : pairQuery.ToList());
             Assert.Equal(17.25m, pair.First);
             Assert.Equal(17.25m, pair.Second);
             Assert.Equal(new[] { 17.25d, 17.25d, 117.25d, 117.25d }, pairCapture.Inputs
@@ -312,7 +312,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 capture.Inputs.Clear();
                 capture.Sql.Clear();
-                Assert.Equal(values, async ? await sameStore.ToListAsync() : sameStore.ToList());
+                Assert.Equal(values, async ? await sameStore.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : sameStore.ToList());
                 Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS DECIMAL(65,30))" : " AS NUMBER)", Assert.Single(capture.Sql));
                 Assert.All(capture.Inputs, parameter => Assert.Equal(DbType.Decimal, parameter.DbType));
                 Assert.All(capture.Inputs.Where(parameter => parameter.Value is not DBNull),

@@ -113,7 +113,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var row = new Row { TenantId = 7, Input = "first", DefaultText = "client override" };
             context.Add(row);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal("client override", row.DefaultText);
             Assert.Contains("DefaultText", commands.Items[0].Sql, StringComparison.Ordinal);
             Assert.Contains("client override", commands.Items[0].Inputs);
@@ -129,13 +129,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var row = new Row { TenantId = 7, Input = "first" };
             context.Add(row);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Null(row.Version);
             Assert.Null(context.Entry(row).Property(r => r.Version).OriginalValue);
             commands.Items.Clear();
             commands.Values["Version"] = 3;
             row.Input = "second";
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(Status.Done, row.Version);
             Assert.Equal(Status.Done, context.Entry(row).Property(r => r.Version).OriginalValue);
             Assert.Contains("Version IS NULL", commands.Items[0].Sql, StringComparison.Ordinal);
@@ -151,7 +151,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var row = new Row { TenantId = 7, Input = "first" };
             context.Add(row);
-            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.NotNull(error.InnerException);
             Assert.Same(row, Assert.Single(error.Entries).Entity);
@@ -173,14 +173,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 context.Add(row);
                 if (update)
                 {
-                    if (async) await context.SaveChangesAsync();
+                    if (async) await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
                     else context.SaveChanges();
                     row.Input = "changed";
                 }
                 commands.Items.Clear();
                 commands.Values["RequiredCount"] = 99;
                 commands.Values["Version"] = 1.5m;
-                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 Assert.IsType<InvalidCastException>(error.InnerException);
                 Assert.Same(row, Assert.Single(error.Entries).Entity);
@@ -203,7 +203,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var row = new Row { TenantId = 7, Input = "first" };
             context.Add(row);
-            var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
             Assert.Same(row, Assert.Single(error.Entries).Entity);
             Assert.Single(commands.Items);
@@ -222,7 +222,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(OceanBaseCompatibilityMode.MySql, commands);
             var row = new Row { TenantId = 7, Input = "first" };
             context.Add(row);
-            var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
             Assert.Same(row, Assert.Single(error.Entries).Entity);
             Assert.Equal(2, commands.Items.Count);

@@ -34,12 +34,12 @@ public sealed class LiveSequenceTests
         try
         {
             await using var connection = new OceanBaseConnection(connectionString);
-            if (async) await connection.OpenAsync();
+            if (async) await connection.OpenAsync(TestContext.Current.CancellationToken);
             else connection.Open();
             await using var catalog = connection.CreateCommand();
             catalog.CommandText = mode == OceanBaseCompatibilityMode.MySql
                 ? "SELECT DATABASE()" : "SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM DUAL";
-            var schema = Assert.IsType<string>(async ? await catalog.ExecuteScalarAsync() : catalog.ExecuteScalar());
+            var schema = Assert.IsType<string>(async ? await catalog.ExecuteScalarAsync(TestContext.Current.CancellationToken) : catalog.ExecuteScalar());
             var restrictions = mode == OceanBaseCompatibilityMode.MySql
                 ? new string?[] { schema, null, name } : [null, schema, name];
             var options = new DbContextOptionsBuilder<SequenceContext>()
@@ -55,13 +55,12 @@ public sealed class LiveSequenceTests
             try
             {
                 stage = "create sequence from model";
-                if (async) await creator.CreateTablesAsync();
+                if (async) await creator.CreateTablesAsync(TestContext.Current.CancellationToken);
                 else creator.CreateTables();
                 created = true;
 
                 stage = "read exact sequence metadata and verify initial values";
-                using (var rows = async ? await connection.GetSchemaAsync("Sequences", restrictions)
-                    : connection.GetSchema("Sequences", restrictions))
+                using (var rows = async ? await connection.GetSchemaAsync("Sequences", restrictions, TestContext.Current.CancellationToken) : connection.GetSchema("Sequences", restrictions))
                 {
                     Assert.Single(rows.Rows);
                     Assert.Equal("19", Assert.IsType<OceanBaseDecimal>(rows.Rows[0]["MAXIMUM_VALUE"]).ToString());
@@ -93,8 +92,7 @@ public sealed class LiveSequenceTests
                         .Single().CommandText);
                     activeName = renamed;
                     Assert.Equal(10, await NextValue());
-                    using var original = async ? await connection.GetSchemaAsync("Sequences", restrictions)
-                        : connection.GetSchema("Sequences", restrictions);
+                    using var original = async ? await connection.GetSchemaAsync("Sequences", restrictions, TestContext.Current.CancellationToken) : connection.GetSchema("Sequences", restrictions);
                     Assert.Empty(original.Rows);
                 }
             }
@@ -111,8 +109,7 @@ public sealed class LiveSequenceTests
                     catch (OceanBaseException error) { throw SafeFailure(mode, activeName, "drop owned sequence", error); }
                     stage = "verify owned sequence removal";
                     restrictions[2] = activeName;
-                    using var rows = async ? await connection.GetSchemaAsync("Sequences", restrictions)
-                        : connection.GetSchema("Sequences", restrictions);
+                    using var rows = async ? await connection.GetSchemaAsync("Sequences", restrictions, TestContext.Current.CancellationToken) : connection.GetSchema("Sequences", restrictions);
                     Assert.Empty(rows.Rows);
                 }
             }

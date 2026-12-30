@@ -44,7 +44,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 floor = value;
                 skip = value == 1 ? 0 : 1;
                 take = value == 1 ? 2 : 3;
-                var result = await Run(query, async);
+                var result = await Run(query, async, TestContext.Current.CancellationToken);
                 Assert.Equal(outer ? new[] { 1, 4 } : [1], result.Select(r => r.Parent));
                 Assert.Equal(outer ? new int?[] { 2, null } : [2], result.Select(r => r.Child));
                 Assert.Equal(outer ? new int?[] { 30, null } : [30], result.Select(r => r.Sum));
@@ -59,7 +59,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 AssertClean(context, commands);
             }
             commands.Results.Rows.Clear();
-            Assert.Empty(await Run(query, async));
+            Assert.Empty(await Run(query, async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
         }
 
@@ -75,7 +75,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 parent.Id,
                 Children = rows.Where(child => child.Id > parent.Id).OrderBy(child => child.Id).Take(2).Select(child => child.Id).ToList()
             });
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 1, 4 }, result.Select(r => r.Id));
             Assert.Equal(new[] { 2, 3 }, result[0].Children);
             Assert.Empty(result[1].Children);
@@ -98,13 +98,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var rows = context.Set<Row>();
             var query = rows.SelectMany(parent => rows.Where(child => child.Id > parent.Id).OrderBy(child => child.Id).Take(2).DefaultIfEmpty(),
                 (parent, child) => new { Parent = parent, Child = child }).OrderBy(pair => pair.Parent.Id).ThenBy(pair => pair.Child!.Id);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 1, 1, 4 }, result.Select(r => r.Parent.Id));
             Assert.Equal(new int?[] { 2, 3, null }, result.Select(r => r.Child?.Id));
             Assert.Equal("two", result[0].Child!.Name);
             Assert.Null(result[1].Child!.Value);
             Assert.Equal(tracking != QueryTrackingBehavior.NoTracking, ReferenceEquals(result[0].Parent, result[1].Parent));
-            var again = await Run(query, async);
+            var again = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll, ReferenceEquals(result[0].Parent, again[0].Parent));
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll ? 4 : 0, context.ChangeTracker.Entries().Count());
             var sql = commands.Items[0].Sql;
@@ -122,7 +122,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
             var query = rows.SelectMany(parent => rows.Select(child => parent.Value + child.Value));
-            Assert.Equal(new int?[] { 30, null }, await Run(query, async));
+            Assert.Equal(new int?[] { 30, null }, await Run(query, async, TestContext.Current.CancellationToken));
             Assert.Equal("SELECT c.Value + c0.Value FROM CorrelationRows c CROSS JOIN CorrelationRows c0", commands.Items[^1].Sql);
             AssertClean(context, commands);
         }
@@ -146,7 +146,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 if (async) Assert.Equal(source.Token, Assert.Single(commands.Items).Token);
                 AssertClean(context, commands);
                 commands.Failure = null;
-                Assert.Equal(new[] { 2 }, await Run(query, async));
+                Assert.Equal(new[] { 2 }, await Run(query, async, TestContext.Current.CancellationToken));
                 AssertLateral(commands.Items[^1].Sql, false);
                 AssertClean(context, commands);
             }
@@ -160,7 +160,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>();
             var query = rows.SelectMany(parent => rows.Where(child => Local(child.Value, parent.Value)).Take(2), (parent, child) => child.Id);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
             Assert.Equal(0, commands.Openings.Count);
             Assert.Empty(commands.Items);
             AssertClean(context, commands);

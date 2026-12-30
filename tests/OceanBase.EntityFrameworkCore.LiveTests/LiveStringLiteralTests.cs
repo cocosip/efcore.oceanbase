@@ -48,12 +48,12 @@ public sealed class LiveStringLiteralTests
                 var query = context.Database.SqlQueryRaw<string?>(sql);
                 var expected = mode == OceanBaseCompatibilityMode.Oracle && text == "" ? null : text;
                 Assert.Equal(expected, Assert.Single(query.ToList()));
-                Assert.Equal(expected, Assert.Single(await query.ToListAsync()));
+                Assert.Equal(expected, Assert.Single(await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
                 if (!string.IsNullOrEmpty(text))
                 {
                     var filtered = query.WhereLiteral(text, (value, literalText) => value == literalText);
                     Assert.Equal(text, Assert.Single(filtered.ToList()));
-                    Assert.Equal(text, Assert.Single(await filtered.ToListAsync()));
+                    Assert.Equal(text, Assert.Single(await filtered.ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
                 }
             }
             if (!unicode)
@@ -63,14 +63,14 @@ public sealed class LiveStringLiteralTests
                     var sql = "SELECT CASE WHEN CAST('a' || " + source + " AS CHAR(20 CHAR)) = "
                         + mapping.GenerateSqlLiteral("a" + newline) + " THEN 'yes' ELSE 'no' END AS \"Value\" FROM DUAL";
                     Assert.Equal("yes", Assert.Single(context.Database.SqlQueryRaw<string>(sql).ToList()));
-                    Assert.Equal("yes", Assert.Single(await context.Database.SqlQueryRaw<string>(sql).ToListAsync()));
+                    Assert.Equal("yes", Assert.Single(await context.Database.SqlQueryRaw<string>(sql).ToListAsync(cancellationToken: TestContext.Current.CancellationToken)));
                 }
             }
             if (!unicode && characterSet == "latin1")
             {
                 var sql = "SELECT " + mapping.GenerateSqlLiteral("海\n") + " AS \"Value\" FROM DUAL";
                 Assert.Throws<EncoderFallbackException>(() => context.Database.SqlQueryRaw<string>(sql).ToList());
-                await Assert.ThrowsAsync<EncoderFallbackException>(() => context.Database.SqlQueryRaw<string>(sql).ToListAsync());
+                await Assert.ThrowsAsync<EncoderFallbackException>(() => context.Database.SqlQueryRaw<string>(sql).ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
             }
         }
         catch (Exception error) when (error is not XunitException)

@@ -38,7 +38,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 minimum = value;
                 commands.Values.Clear();
-                var result = async ? await query.ToListAsync() : query.ToList();
+                var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(new[] { 42 }, result);
                 if (mode == OceanBaseCompatibilityMode.MySql)
                 {
@@ -88,19 +88,19 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(OceanBaseCompatibilityMode.MySql, commands);
             var customer = new Customer { Name = "new ' @p0 ?" };
             context.Add(customer);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(42, customer.Id);
             Assert.Contains(commands.Sql, sql => sql.StartsWith("INSERT", StringComparison.Ordinal) && sql.Contains("?", StringComparison.Ordinal));
             commands.Values.Clear();
             commands.Sql.Clear();
             customer.Name = "changed";
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(new object?[] { "changed", 42, 0 }, commands.Values);
             Assert.DoesNotContain("@", Assert.Single(commands.Sql));
             commands.Values.Clear();
             commands.Sql.Clear();
             context.Remove(customer);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(42, commands.Values);
             Assert.DoesNotContain("@", Assert.Single(commands.Sql));
         }
@@ -119,14 +119,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(17, context.Database.GetCommandTimeout());
             Assert.Null(context.Database.CurrentTransaction);
             var creator = context.GetService<IRelationalDatabaseCreator>();
-            Assert.True(async ? await context.Database.CanConnectAsync() : context.Database.CanConnect());
-            Assert.True(async ? await creator.ExistsAsync() : creator.Exists());
-            Assert.True(async ? await creator.HasTablesAsync() : creator.HasTables());
+            Assert.True(async ? await context.Database.CanConnectAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.CanConnect());
+            Assert.True(async ? await creator.ExistsAsync(Xunit.TestContext.Current.CancellationToken) : creator.Exists());
+            Assert.True(async ? await creator.HasTablesAsync(Xunit.TestContext.Current.CancellationToken) : creator.HasTables());
             Assert.Equal(mode == OceanBaseCompatibilityMode.MySql
                 ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
                 : "SELECT COUNT(*) FROM ALL_TABLES WHERE OWNER = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')", Assert.Single(commands.Sql));
             commands.ScalarValue = 0;
-            Assert.False(async ? await creator.HasTablesAsync() : creator.HasTables());
+            Assert.False(async ? await creator.HasTablesAsync(Xunit.TestContext.Current.CancellationToken) : creator.HasTables());
             Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
         }
 
@@ -167,9 +167,9 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var options = new DbContextOptionsBuilder<TestContext>().UseOceanBase("Server=localhost;Database=test", mode)
                 .AddInterceptors(new RejectConnection(error)).Options;
             await using var context = new TestContext(options, mode);
-            Assert.False(async ? await context.Database.CanConnectAsync() : context.Database.CanConnect());
+            Assert.False(async ? await context.Database.CanConnectAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.CanConnect());
             var creator = context.GetService<IRelationalDatabaseCreator>();
-            var failure = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => creator.ExistsAsync())
+            var failure = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => creator.ExistsAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<InvalidOperationException>(() => creator.Exists());
             Assert.Same(error, failure);
             using var cancelled = new CancellationTokenSource();
@@ -199,11 +199,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = new TestContext(options, mode);
             var creator = context.GetService<IRelationalDatabaseCreator>();
             if (mode == OceanBaseCompatibilityMode.MySql && code == 1049)
-                Assert.False(async ? await creator.ExistsAsync() : creator.Exists());
+                Assert.False(async ? await creator.ExistsAsync(Xunit.TestContext.Current.CancellationToken) : creator.Exists());
             else
-                Assert.Same(error, async ? await Assert.ThrowsAsync<OceanBaseException>(() => creator.ExistsAsync())
+                Assert.Same(error, async ? await Assert.ThrowsAsync<OceanBaseException>(() => creator.ExistsAsync(Xunit.TestContext.Current.CancellationToken))
                     : Assert.Throws<OceanBaseException>(() => creator.Exists()));
-            Assert.False(async ? await context.Database.CanConnectAsync() : context.Database.CanConnect());
+            Assert.False(async ? await context.Database.CanConnectAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.CanConnect());
         }
 
         [Theory]
@@ -218,7 +218,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 .AddInterceptors(new RejectConnection(cancellation)).Options;
             await using var context = new TestContext(options, mode);
             if (async)
-                Assert.Same(cancellation, await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.Database.CanConnectAsync()));
+                Assert.Same(cancellation, await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.Database.CanConnectAsync(Xunit.TestContext.Current.CancellationToken)));
             else
                 Assert.Same(cancellation, Assert.ThrowsAny<OperationCanceledException>(() => context.Database.CanConnect()));
         }
@@ -234,7 +234,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             var creator = context.GetService<IRelationalDatabaseCreator>();
             if (async)
-                await Assert.ThrowsAsync<InvalidOperationException>(() => creator.HasTablesAsync());
+                await Assert.ThrowsAsync<InvalidOperationException>(() => creator.HasTablesAsync(Xunit.TestContext.Current.CancellationToken));
             else
                 Assert.Throws<InvalidOperationException>(() => creator.HasTables());
         }
@@ -251,8 +251,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = new TestContext(options, mode);
             if (async)
             {
-                await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync());
-                await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureDeletedAsync());
+                await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken));
+                await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureDeletedAsync(Xunit.TestContext.Current.CancellationToken));
             }
             else
             {
@@ -279,7 +279,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     ? context.Set<Customer>().FromSqlRaw("SELECT Id, Name FROM Customers WHERE Name = {0}", hostile)
                     : context.Set<Customer>().FromSqlInterpolated($"SELECT Id, Name FROM Customers WHERE Name = {hostile}");
                 var query = source.Where(row => row.Id > 0).Select(row => row.Id);
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(new[] { 42 }, rows);
                 var sql = commands.Sql[^1];
                 Assert.Contains("SELECT Id, Name FROM Customers WHERE Name = " + (mode == OceanBaseCompatibilityMode.MySql ? "?" : prefix + "p0"), sql);
@@ -303,7 +303,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var name = new OceanBaseParameter { ParameterName = prefix + "name", DbType = DbType.String, Size = 12, Value = DBNull.Value };
             var query = context.Set<Customer>().FromSqlRaw("SELECT Id, Name FROM Customers WHERE Name = {0}", name)
                 .Select(row => row.Id);
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(new[] { 42 }, rows);
             Assert.Same(name, Assert.Single(commands.Inputs));
             Assert.Equal(12, name.Size);
@@ -358,8 +358,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 commands.Values.Clear();
                 FormattableString sql = $"UPDATE Customers SET Name = {value} WHERE Id = {42}";
-                var count = async ? await context.Database.ExecuteSqlInterpolatedAsync(sql)
-                    : context.Database.ExecuteSqlInterpolated(sql);
+                var count = async ? await context.Database.ExecuteSqlInterpolatedAsync(sql, cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Database.ExecuteSqlInterpolated(sql);
                 Assert.Equal(0, count);
                 Assert.Equal(mode == OceanBaseCompatibilityMode.MySql ? "UPDATE Customers SET Name = ? WHERE Id = ?"
                     : $"UPDATE Customers SET Name = {prefix}p0 WHERE Id = {prefix}p1", commands.Sql[^1]);
@@ -395,7 +394,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 limit = threshold;
                 commands.Values.Clear();
-                var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.Equal(1.5m, row.Decimal);
                 Assert.Equal(3m, row.Single);
                 Assert.Equal(11, row.Integral);
@@ -415,11 +414,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var invalidContext = CreateContext(mode, invalidCommands, relationalNulls);
             var integral = invalidContext.Set<NumericAggregateRow>().Select(r => Math.Min(r.Id, r.Offset));
             invalid.Rows.Add(new OceanBaseDecimal((decimal)int.MaxValue + 1));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => integral.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => integral.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => integral.ToList());
             invalid.Rows.Clear();
             invalid.Rows.Add(new OceanBaseDecimal(1.5m));
-            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => integral.ToListAsync());
+            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => integral.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidCastException>(() => integral.ToList());
         }
 
@@ -456,7 +455,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 threshold = value;
                 commands.Sql.Clear(); commands.Values.Clear(); commands.Inputs.Clear();
-                var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.Null(row.Key); Assert.Equal(13, row.Sum); Assert.Equal(11.5d, row.Average);
                 Assert.Equal(13f, row.SingleSum); Assert.Equal(1.5f, row.SingleAverage); Assert.Equal(13m, row.DecimalSum);
                 Assert.Equal(4m, row.Min); Assert.Equal(-4m, row.Max); Assert.Null(row.Optional);
@@ -469,7 +468,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? "10E0" : "10F", sql);
             }
             table.Rows.Clear();
-            Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+            Assert.Empty(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         }
 
         [Theory]
@@ -484,20 +483,20 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             var rows = context.Set<NumericAggregateRow>();
             table.Rows.Add(new OceanBaseDecimal(10m));
-            Assert.Equal(0, async ? await rows.SumAsync(r => r.Offset) : rows.Sum(r => r.Offset));
+            Assert.Equal(0, async ? await rows.SumAsync(r => r.Offset, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Sum(r => r.Offset));
             table.Rows.Clear(); table.Rows.Add(10f);
-            Assert.Equal(0f, async ? await rows.SumAsync(r => r.Single) : rows.Sum(r => r.Single));
+            Assert.Equal(0f, async ? await rows.SumAsync(r => r.Single, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Sum(r => r.Single));
             table.Rows.Clear(); table.Rows.Add(new OceanBaseDecimal(0m));
-            Assert.Equal(0, async ? await rows.SumAsync(r => r.Optional) : rows.Sum(r => r.Optional));
+            Assert.Equal(0, async ? await rows.SumAsync(r => r.Optional, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Sum(r => r.Optional));
             table.Rows.Clear(); table.Rows.Add(DBNull.Value);
-            Assert.Null(async ? await rows.AverageAsync(r => r.Optional) : rows.Average(r => r.Optional));
-            Assert.Null(async ? await rows.MinAsync(r => r.Optional) : rows.Min(r => r.Optional));
-            Assert.Null(async ? await rows.MaxAsync(r => r.Optional) : rows.Max(r => r.Optional));
+            Assert.Null(async ? await rows.AverageAsync(r => r.Optional, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Average(r => r.Optional));
+            Assert.Null(async ? await rows.MinAsync(r => r.Optional, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Min(r => r.Optional));
+            Assert.Null(async ? await rows.MaxAsync(r => r.Optional, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Max(r => r.Optional));
             if (async)
             {
-                await Assert.ThrowsAsync<InvalidOperationException>(() => rows.AverageAsync(r => r.Id));
-                await Assert.ThrowsAsync<InvalidOperationException>(() => rows.MinAsync(r => r.Id));
-                await Assert.ThrowsAsync<InvalidOperationException>(() => rows.MaxAsync(r => r.Id));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => rows.AverageAsync(r => r.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => rows.MinAsync(r => r.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => rows.MaxAsync(r => r.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken));
             }
             else
             {
@@ -508,7 +507,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.DoesNotContain("COALESCE", commands.Sql[^1]);
             table.Rows.Clear();
             var grouped = rows.GroupBy(r => r.Key).Select(g => g.Sum(r => r.Optional));
-            Assert.Empty(async ? await grouped.ToListAsync() : grouped.ToList());
+            Assert.Empty(async ? await grouped.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : grouped.ToList());
         }
 
         [Theory]
@@ -525,30 +524,30 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             foreach (var value in new object[] { new OceanBaseDecimal(11.5m), 11.5d, 11.5f })
             {
                 table.Rows.Clear(); table.Rows.Add(value);
-                Assert.Equal(11.5d, async ? await rows.AverageAsync(r => r.Offset) : rows.Average(r => r.Offset));
+                Assert.Equal(11.5d, async ? await rows.AverageAsync(r => r.Offset, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Average(r => r.Offset));
             }
             table.Rows.Clear(); table.Rows.Add(new OceanBaseDecimal((decimal)int.MaxValue + 1));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => rows.SumAsync(r => r.Id));
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => rows.SumAsync(r => r.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => rows.Sum(r => r.Id));
             table.Rows.Clear(); table.Rows.Add(new OceanBaseDecimal(1.5m));
-            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => rows.SumAsync(r => r.Id));
+            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => rows.SumAsync(r => r.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidCastException>(() => rows.Sum(r => r.Id));
             table.Rows.Clear(); table.Rows.Add(double.MaxValue);
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => rows.SumAsync(r => r.Single));
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => rows.SumAsync(r => r.Single, cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => rows.Sum(r => r.Single));
             foreach (var value in new object[] { 11.5d, 11.5f, new OceanBaseDecimal(11.5m) })
             {
                 table.Rows.Clear(); table.Rows.Add(value);
-                Assert.Equal(1.5m, async ? await rows.SumAsync(r => r.Decimal) : rows.Sum(r => r.Decimal));
+                Assert.Equal(1.5m, async ? await rows.SumAsync(r => r.Decimal, cancellationToken: Xunit.TestContext.Current.CancellationToken) : rows.Sum(r => r.Decimal));
             }
             table.Rows.Clear(); table.Rows.Add(new OceanBaseDecimal(12345.678m));
             var threshold = 1234.567m;
             var having = rows.GroupBy(r => r.Key).Where(g => g.Sum(r => r.Decimal) > threshold).Select(g => g.Sum(r => r.Decimal));
-            Assert.Equal(12335.678m, Assert.Single(async ? await having.ToListAsync() : having.ToList()));
+            Assert.Equal(12335.678m, Assert.Single(async ? await having.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : having.ToList()));
             Assert.Contains("HAVING", commands.Sql[^1]);
             Assert.Contains(1244.567m, commands.Values);
             table.Rows.Clear(); table.Rows.Add(new OceanBaseDecimal(BigInteger.One, 29));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => rows.SumAsync(r => r.Decimal));
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => rows.SumAsync(r => r.Decimal, cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => rows.Sum(r => r.Decimal));
         }
 
@@ -576,7 +575,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Any = new int?[] { }.Any(value => value > row.Optional)
             });
             // Supplied reader rows verify shaping; the interceptor does not compute these aggregates.
-            var aggregate = Assert.Single(async ? await aggregates.ToListAsync() : aggregates.ToList());
+            var aggregate = Assert.Single(async ? await aggregates.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : aggregates.ToList());
             Assert.Equal(0, aggregate.Count);
             Assert.False(aggregate.Any);
             // Oracle's Boolean CASE can visit the EXISTS root twice.
@@ -587,14 +586,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             commands.Sql.Clear();
             var joined = context.Set<ArithmeticRow>().SelectMany(row => new int[] { }.Where(value => value > row.Id)
                 .Join(context.Set<ArithmeticRow>(), value => value, other => other.Id, (value, other) => value));
-            Assert.Empty(async ? await joined.ToListAsync() : joined.ToList());
+            Assert.Empty(async ? await joined.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : joined.ToList());
             Assert.Contains("WHERE 1 = 0", Assert.Single(commands.Sql));
 
             counts.Rows.Add(DBNull.Value, DBNull.Value);
             commands.Sql.Clear();
             var nullable = context.Set<ArithmeticRow>().SelectMany(row => new int?[] { }
                 .Where(value => value > row.Id).DefaultIfEmpty());
-            Assert.Null(Assert.Single(async ? await nullable.ToListAsync() : nullable.ToList()));
+            Assert.Null(Assert.Single(async ? await nullable.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : nullable.ToList()));
             var sql = Assert.Single(commands.Sql);
             Assert.Contains("WHERE 1 = 0", sql);
             Assert.Contains("LEFT JOIN", sql);
@@ -605,7 +604,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             commands.Sql.Clear();
             var ordinal = context.Set<ArithmeticRow>().Select(row => new int[] { }
                 .Select(value => row.Id + 1).ElementAt(row.Id));
-            Assert.Empty(async ? await ordinal.ToListAsync() : ordinal.ToList());
+            Assert.Empty(async ? await ordinal.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : ordinal.ToList());
             sql = Assert.Single(commands.Sql);
             Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS `_ord`" : " \"_ord\"", sql);
             Assert.Contains("WHERE 1 = 0", sql);
@@ -615,15 +614,15 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             counts.Rows.Add(new OceanBaseDecimal(42m), false);
             var converted = context.Set<ArithmeticRow>().Where(row => new int[] { }.Where(value => value > row.Converted)
                 .Contains(row.Converted)).Select(row => row.Converted);
-            Assert.Equal(42, Assert.Single(async ? await converted.ToListAsync() : converted.ToList()));
+            Assert.Equal(42, Assert.Single(async ? await converted.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : converted.ToList()));
             counts.Rows.Clear();
             counts.Rows.Add(new OceanBaseDecimal((decimal)long.MaxValue + 1), false);
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => converted.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => converted.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => converted.ToList());
             counts.Rows.Clear();
             counts.Rows.Add(new OceanBaseDecimal((decimal)int.MaxValue + 1), false);
             var native = context.Set<ArithmeticRow>().SelectMany(row => new int[] { }.Where(value => value > row.Id));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => native.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => native.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => native.ToList());
         }
 
@@ -655,7 +654,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 commands.Values.Clear();
                 commands.Inputs.Clear();
                 // The interceptor supplies a row even for a zero-row SQL body: this verifies shaping, not cardinality.
-                Assert.Equal(42, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+                Assert.Equal(42, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
                 Assert.Equal(snapshot, capture);
                 var sql = Assert.Single(commands.Sql);
                 Assert.DoesNotContain("UNION ALL VALUES", sql);
@@ -676,7 +675,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var listQuery = context.Set<ArithmeticRow>().SelectMany(row => list.Where(value => value > row.Id));
             commands.Sql.Clear();
             commands.Values.Clear();
-            _ = async ? await listQuery.ToListAsync() : listQuery.ToList();
+            _ = async ? await listQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : listQuery.ToList();
             Assert.Contains("JSON_TABLE(", Assert.Single(commands.Sql));
             Assert.Equal(list, JsonSerializer.Deserialize<int?[]>(Assert.IsType<string>(Assert.Single(commands.Values))));
             Assert.Equal(new int?[] { 17, null, 17, 3, 5, 7 }, list);
@@ -697,7 +696,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             int[] values = [int.MinValue, int.MaxValue, 17, 17, 3, 5];
             var query = context.Set<ArithmeticRow>().Where(row => values.Where(value => value > row.Converted)
                 .Contains(row.Converted)).Select(row => row.Id);
-            Assert.Equal(42, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+            Assert.Equal(42, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
             Assert.Equal(values.Select(value => (object)(long)value), commands.Values);
             Assert.All(commands.Inputs, parameter =>
             {
@@ -706,16 +705,16 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             });
             var mapped = context.Set<ArithmeticRow>().Where(row => values.Where(value => value > row.Converted)
                 .Contains(row.Converted)).Select(row => row.Converted);
-            Assert.Equal(42, Assert.Single(async ? await mapped.ToListAsync() : mapped.ToList()));
+            Assert.Equal(42, Assert.Single(async ? await mapped.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : mapped.ToList()));
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal((decimal)long.MaxValue + 1));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => mapped.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => mapped.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => mapped.ToList());
 
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal((decimal)int.MaxValue + 1));
             var native = context.Set<ArithmeticRow>().SelectMany(row => values.Where(value => value > row.Id));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => native.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => native.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => native.ToList());
         }
 
@@ -734,13 +733,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands);
             var query = context.Set<ArithmeticRow>().SelectMany(row => new int?[] { null, 17, 17 }.Where(value => value > row.Id));
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(new int?[] { null, 17 }, rows);
             Assert.Empty(commands.Inputs);
             Assert.Contains("UNION ALL SELECT", Assert.Single(commands.Sql));
             commands.Sql.Clear();
             var inline = context.Set<ArithmeticRow>().SelectMany(row => new int?[] { null, 17, 17 }.Where(value => value > row.Id));
-            Assert.Equal(new int?[] { null, 17 }, async ? await inline.ToListAsync() : inline.ToList());
+            Assert.Equal(new int?[] { null, 17 }, async ? await inline.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : inline.ToList());
             Assert.Empty(commands.Inputs);
         }
 
@@ -782,7 +781,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 commands.Sql.Clear();
                 commands.Values.Clear();
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 // Supplied rows establish binding and materialization, not SQL membership results.
                 Assert.Equal(42, Assert.Single(rows));
                 Assert.Equal(snapshot, capture);
@@ -802,7 +801,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var listSnapshot = list.ToArray();
             commands.Values.Clear();
             var listQuery = context.Set<TextMembershipRow>().Where(row => list.Contains(row.Suffix)).Select(row => row.Id);
-            _ = async ? await listQuery.ToListAsync() : listQuery.ToList();
+            _ = async ? await listQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : listQuery.ToList();
             Assert.Equal(listSnapshot, list);
             Assert.Contains("!", commands.Values);
             Assert.Contains("empty!", commands.Values);
@@ -812,7 +811,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             RowState[] states = [RowState.Inactive, RowState.Active];
             commands.Values.Clear();
             var converted = context.Set<TextMembershipRow>().Where(row => numbers.Contains(row.Number) && states.Contains(row.State)).Select(row => row.Id);
-            _ = async ? await converted.ToListAsync() : converted.ToList();
+            _ = async ? await converted.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : converted.ToList();
             foreach (var value in new[] { "0", "17", "23", "Inactive", "Active" }) Assert.Contains(value, commands.Values);
             Assert.All(commands.Values, value => Assert.IsType<string>(value));
         }
@@ -833,7 +832,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 commands.Inputs.Clear();
                 var query = context.Set<TextMembershipRow>().Where(row => values.Contains(EF.Property<string>(row, property))).Select(row => row.Id);
-                _ = async ? await query.ToListAsync() : query.ToList();
+                _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 var mapping = (Microsoft.EntityFrameworkCore.Storage.RelationalTypeMapping)context.Model.FindEntityType(typeof(TextMembershipRow))!
                     .FindProperty(property)!.GetTypeMapping();
                 using var command = new OceanBaseCommand();
@@ -858,7 +857,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Empty(commands.Values);
                 return;
             }
-            _ = async ? await binary.ToListAsync() : binary.ToList();
+            _ = async ? await binary.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : binary.ToList();
             Assert.All(commands.Values, value => Assert.IsType<byte[]>(value));
             Assert.Contains(commands.Values, value => value is byte[] bytes && bytes.SequenceEqual(new byte[] { 10 }));
             Assert.Contains(commands.Values, value => value is byte[] bytes && bytes.SequenceEqual(new byte[] { 11 }));
@@ -887,7 +886,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             string?[] values = ["", null, "present"];
             var query = context.Set<TextMembershipRow>().Select(row => new { Match = values.Contains(row.Text),
                 Negated = !values.Contains(row.Text), Choice = values.Contains(row.Text) ? 7 : 9 });
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.True(row.Match);
             Assert.False(row.Negated);
             Assert.Equal(7, row.Choice);
@@ -897,7 +896,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             table.Columns.Remove("Choice");
             table.Rows.Add(DBNull.Value);
             var nullable = context.Set<TextMembershipRow>().Select(row => (bool?)values.Contains(row.Text));
-            Assert.Null(Assert.Single(async ? await nullable.ToListAsync() : nullable.ToList()));
+            Assert.Null(Assert.Single(async ? await nullable.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : nullable.ToList()));
         }
 
         [Theory]
@@ -928,7 +927,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 commands.Sql.Clear();
                 commands.Values.Clear();
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 // Supplied rows prove binding/shaping only; the interceptor does not evaluate membership.
                 Assert.Equal(42, Assert.Single(rows));
                 Assert.Equal(snapshot, current);
@@ -950,7 +949,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             int[] converted = [int.MinValue, int.MaxValue];
             commands.Values.Clear();
             var convertedQuery = context.Set<ArithmeticRow>().Where(row => Enumerable.Contains(converted, row.Converted)).Select(row => row.Id);
-            _ = async ? await convertedQuery.ToListAsync() : convertedQuery.ToList();
+            _ = async ? await convertedQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : convertedQuery.ToList();
             Assert.Contains((long)int.MinValue, commands.Values);
             Assert.Contains((long)int.MaxValue, commands.Values);
             Assert.All(commands.Values, value => Assert.IsType<long>(value));
@@ -961,7 +960,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     (context.Set<ArithmeticRow>().Where(row => optionalList.Contains(row.Optional)).Select(row => row.Id), [17, null, 19]) })
             {
                 commands.Values.Clear();
-                _ = async ? await listQuery.ToListAsync() : listQuery.ToList();
+                _ = async ? await listQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : listQuery.ToList();
                 Assert.Equal(expected, JsonSerializer.Deserialize<int?[]>(Assert.IsType<string>(Assert.Single(commands.Values.Distinct()))));
             }
         }
@@ -996,7 +995,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             foreach (var (joined, nullableRight) in new[] { (groupJoin, true), (inner, false), (composite, false) })
             {
                 table.Rows[0][1] = nullableRight ? DBNull.Value : new OceanBaseDecimal(7m);
-                var rows = async ? await joined.ToListAsync() : joined.ToList();
+                var rows = async ? await joined.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : joined.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(nullableRight ? null : (int?)7, rows[0].Right);
                 Assert.Equal(7, rows[1].Right);
@@ -1009,17 +1008,17 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             table.Columns.RemoveAt(1);
             table.Rows.Add(DBNull.Value);
             var scalar = source.Select(a => source.Where(b => b.Value == a.Id).OrderBy(b => b.Id).Select(b => b.Optional).FirstOrDefault());
-            var nullable = async ? await scalar.ToListAsync() : scalar.ToList();
+            var nullable = async ? await scalar.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : scalar.ToList();
             Assert.Null(Assert.Single(nullable));
             Assert.Contains("ORDER BY", commands.Sql.Last());
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal(42m));
             var membership = source.Where(a => source.Select(b => b.Optional).Contains(a.Optional)).Select(a => a.Id);
-            Assert.Equal(42, Assert.Single(async ? await membership.ToListAsync() : membership.ToList()));
+            Assert.Equal(42, Assert.Single(async ? await membership.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : membership.ToList()));
             Assert.True(commands.Sql.Last().Contains(" IN (", StringComparison.Ordinal)
                 || commands.Sql.Last().Contains("EXISTS (", StringComparison.Ordinal));
             table.Rows.Clear();
-            var noRows = async ? await groupJoin.ToListAsync() : groupJoin.ToList();
+            var noRows = async ? await groupJoin.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : groupJoin.ToList();
             Assert.Empty(noRows);
         }
 
@@ -1041,8 +1040,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands, relationalNulls);
             var source = context.Set<ArithmeticRow>();
-            Assert.True(async ? await source.AnyAsync(row => row.Value > 3) : source.Any(row => row.Value > 3));
-            Assert.True(async ? await source.AllAsync(row => row.Optional > 3) : source.All(row => row.Optional > 3));
+            Assert.True(async ? await source.AnyAsync(row => row.Value > 3, cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.Any(row => row.Value > 3));
+            Assert.True(async ? await source.AllAsync(row => row.Optional > 3, cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.All(row => row.Optional > 3));
             Assert.Contains("EXISTS (", commands.Sql[0]);
             Assert.Contains("NOT EXISTS (", commands.Sql[1]);
             if (mode == OceanBaseCompatibilityMode.Oracle)
@@ -1051,11 +1050,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             table.Rows.Clear();
             table.Rows.Add(DBNull.Value);
             var nullableQuery = source.Select(row => (bool?)Enumerable.Contains(values, row.Optional));
-            var nullable = async ? await nullableQuery.ToListAsync() : nullableQuery.ToList();
+            var nullable = async ? await nullableQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : nullableQuery.ToList();
             Assert.Null(Assert.Single(nullable));
             var required = source.Select(row => Enumerable.Contains(values, row.Optional));
             // DBNull in a required bool projection rejects; synthetic UNKNOWN is not silently changed to false.
-            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => required.ToListAsync());
+            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => required.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidOperationException>(() => required.ToList());
         }
 
@@ -1077,22 +1076,21 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands, relationalNulls);
             var source = context.Set<ArithmeticRow>();
-            Assert.Equal(0, async ? await source.CountAsync() : source.Count());
-            Assert.Equal(0L, async ? await source.LongCountAsync() : source.LongCount());
-            Assert.Equal(0, async ? await source.CountAsync(row => row.Optional > 3) : source.Count(row => row.Optional > 3));
-            Assert.Equal(0L, async ? await source.LongCountAsync(row => row.Optional > 3) : source.LongCount(row => row.Optional > 3));
-            Assert.Equal(0, async ? await source.Select(row => row.Optional).CountAsync() : source.Select(row => row.Optional).Count());
-            Assert.Equal(0, async ? await source.Where(row => row.Id > 3).Select(row => row.Optional).Distinct().CountAsync()
-                : source.Where(row => row.Id > 3).Select(row => row.Optional).Distinct().Count());
+            Assert.Equal(0, async ? await source.CountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.Count());
+            Assert.Equal(0L, async ? await source.LongCountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.LongCount());
+            Assert.Equal(0, async ? await source.CountAsync(row => row.Optional > 3, cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.Count(row => row.Optional > 3));
+            Assert.Equal(0L, async ? await source.LongCountAsync(row => row.Optional > 3, cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.LongCount(row => row.Optional > 3));
+            Assert.Equal(0, async ? await source.Select(row => row.Optional).CountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.Select(row => row.Optional).Count());
+            Assert.Equal(0, async ? await source.Where(row => row.Id > 3).Select(row => row.Optional).Distinct().CountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.Where(row => row.Id > 3).Select(row => row.Optional).Distinct().Count());
             Assert.All(commands.Sql, sql => { Assert.Contains("COUNT(", sql); Assert.DoesNotContain("COUNT_BIG", sql); });
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal((decimal)int.MaxValue + 1));
-            Assert.Equal((long)int.MaxValue + 1, async ? await source.LongCountAsync() : source.LongCount());
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => source.CountAsync());
+            Assert.Equal((long)int.MaxValue + 1, async ? await source.LongCountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.LongCount());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => source.CountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => source.Count());
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal(long.MaxValue));
-            Assert.Equal(long.MaxValue, async ? await source.LongCountAsync() : source.LongCount());
+            Assert.Equal(long.MaxValue, async ? await source.LongCountAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : source.LongCount());
         }
 
         [Theory]
@@ -1115,13 +1113,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands, relationalNulls);
             var query = context.Set<CountGroupRow>().GroupBy(row => row.Converted).Where(group => group.Count() > 1)
                 .Select(group => new { group.Key, Count = group.Count(), Long = group.LongCount() });
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Null(rows[0].Key);
             Assert.Equal(6, rows[1].Key);
             Assert.All(rows, row => { Assert.Equal(3, row.Count); Assert.Equal(4L, row.Long); });
             Assert.Contains("HAVING COUNT(*) > 1", Assert.Single(commands.Sql));
             table.Rows.Clear();
-            Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+            Assert.Empty(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         }
 
         [Theory]
@@ -1187,7 +1185,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 reverse = -1.23456789m - index;
                 integral = 23m + index;
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(1E300d, rows[0].DoubleFloor);
                 Assert.Equal(decimal.MinValue, rows[0].DecimalFloor);
@@ -1307,7 +1305,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 comparison = 1.23456789d + index;
                 exponent = new[] { .5d, Math.BitIncrement(1d), Math.BitDecrement(1d) }[index];
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(2f, rows[0].Single); Assert.Equal(1E100d, rows[0].Double);
                 Assert.Equal(2d, rows[0].Decimal); Assert.Null(rows[0].Optional);
@@ -1377,7 +1375,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 comparison = value;
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(2d, rows[0].Double);
                 Assert.Equal(5d, rows[0].Scaled);
@@ -1422,7 +1420,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 comparison = value;
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2m, rows[0].Rounded);
                 Assert.Null(rows[0].Optional);
                 Assert.Equal(-2m, rows[1].Rounded);
@@ -1436,7 +1434,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             }
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal(BigInteger.One, 29), DBNull.Value);
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => query.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => query.ToList());
         }
 
@@ -1458,11 +1456,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<FloorCeilingRow>()
                 .Select(row => Math.Round(row.Decimal, digits, rule));
 
-            _ = async ? await query.ToListAsync() : query.ToList();
+            _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             var first = commands.Sql[^1];
             digits = 3;
             rule = MidpointRounding.ToEven;
-            _ = async ? await query.ToListAsync() : query.ToList();
+            _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             var second = commands.Sql[^1];
 
             var trunc = mode == OceanBaseCompatibilityMode.MySql ? "TRUNCATE(" : "TRUNC(";
@@ -1487,33 +1485,33 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 table.Rows.Clear(); table.Rows.Add(value);
                 var expected = value is OceanBaseDecimal ? 2d : (double)((Convert.ToDecimal(value) - 10m) / 2m);
-                Assert.Equal(expected, async ? await decimals.SingleAsync() : decimals.Single());
+                Assert.Equal(expected, async ? await decimals.SingleAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : decimals.Single());
             }
             foreach (var value in new object[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity,
                 float.NaN, float.PositiveInfinity, float.NegativeInfinity, double.MaxValue,
                 new OceanBaseDecimal(BigInteger.One, -30), new OceanBaseDecimal(BigInteger.One, 29) })
             {
                 table.Rows.Clear(); table.Rows.Add(value);
-                if (async) await Assert.ThrowsAsync<OverflowException>(() => decimals.ToListAsync());
+                if (async) await Assert.ThrowsAsync<OverflowException>(() => decimals.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
                 else Assert.Throws<OverflowException>(() => decimals.ToList());
             }
             table.Rows.Clear(); table.Rows.Add(double.MaxValue);
             var singles = context.Set<TranscendentalRow>().Where(r => MathF.Sqrt(r.Single) > 0).Select(r => MathF.Exp(r.Single));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => singles.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => singles.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => singles.ToList());
             var integers = context.Set<TranscendentalRow>().Where(r => Math.Sqrt(r.Integral) > 0).Select(r => Math.Exp(r.Integral));
             foreach (var value in new object[] { 1.5d, 1.5f, new OceanBaseDecimal(1.5m) })
             {
                 table.Rows.Clear(); table.Rows.Add(value);
-                if (async) await Assert.ThrowsAsync<InvalidCastException>(() => integers.ToListAsync());
+                if (async) await Assert.ThrowsAsync<InvalidCastException>(() => integers.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
                 else Assert.Throws<InvalidCastException>(() => integers.ToList());
             }
             table.Rows.Clear(); table.Rows.Add(new OceanBaseDecimal((decimal)long.MaxValue + 1));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => integers.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => integers.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => integers.ToList());
             table.Rows.Clear(); table.Rows.Add(14d);
             var ordinary = context.Set<TranscendentalRow>().Select(r => r.Decimal);
-            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => ordinary.ToListAsync());
+            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => ordinary.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidCastException>(() => ordinary.ToList());
         }
 
@@ -1530,26 +1528,26 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands);
             var single = context.Set<FloorCeilingRow>().Where(row => MathF.Floor(row.Single) >= 0f).Select(row => MathF.Ceiling(row.Single));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => single.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => single.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => single.ToList());
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal(BigInteger.One, -309));
             var wide = context.Set<FloorCeilingRow>().Where(row => Math.Floor(row.Double) >= 0d).Select(row => Math.Ceiling(row.Double));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => wide.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => wide.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => wide.ToList());
             table.Rows.Clear();
             table.Rows.Add(double.MaxValue);
             var converted = context.Set<FloorCeilingRow>().Where(row => Math.Ceiling(row.Reverse) >= 0m).Select(row => Math.Floor(row.Reverse));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => converted.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => converted.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => converted.ToList());
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal((decimal)long.MaxValue + 1));
             var integral = context.Set<FloorCeilingRow>().Select(row => Math.Ceiling(row.Integral));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => integral.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => integral.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => integral.ToList());
             table.Rows.Clear();
             table.Rows.Add(new OceanBaseDecimal(1.5m));
-            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => integral.ToListAsync());
+            if (async) await Assert.ThrowsAsync<InvalidCastException>(() => integral.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidCastException>(() => integral.ToList());
         }
 
@@ -1600,7 +1598,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 single = new[] { float.MinValue, float.MaxValue, float.Epsilon, -0f }[index];
                 wide = new[] { double.MinValue, double.MaxValue, double.Epsilon, -0d }[index];
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(int.MaxValue, rows[0].Abs);
                 Assert.Equal(-1, rows[0].Sign);
@@ -1646,7 +1644,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands);
             var query = context.Set<MathRow>().Where(row => Math.Abs(row.Id) >= 0).Select(row => Math.Abs(row.Id));
-            if (async) await Assert.ThrowsAsync<OverflowException>(() => query.ToListAsync());
+            if (async) await Assert.ThrowsAsync<OverflowException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<OverflowException>(() => query.ToList());
             Assert.Contains("ABS(", Assert.Single(commands.Sql));
         }
@@ -1681,7 +1679,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 .Where(row => row.Date < date && row.Date.Second == part && row.Clock.Hour == hour)
                 .Select(row => new { Part = row.Date.Second, StampPart = row.Stamp.Year,
                     Optional = (int?)row.Clock.Second });
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, rows.Count);
             Assert.Equal(59, rows[0].Part);
             Assert.Equal(2024, rows[0].StampPart);
@@ -1704,7 +1702,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 .Where(row => row.Date == calendar && row.Clock == clock && row.Date.Day == 29)
                 .Select(row => new { Part = row.Clock.Second, StampPart = row.Date.Year,
                     Optional = (int?)row.OptionalDate!.Value.Day });
-            var calendarRows = async ? await calendarQuery.ToListAsync() : calendarQuery.ToList();
+            var calendarRows = async ? await calendarQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : calendarQuery.ToList();
             Assert.Equal(59, calendarRows[0].Part);
             Assert.Equal(2024, calendarRows[0].StampPart);
             Assert.Equal(29, calendarRows[0].Optional);
@@ -1747,7 +1745,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 .Where(row => row.Date.DayOfWeek >= weekday)
                 .Select(row => new { row.Stamp.DayOfYear, row.Date.DayOfWeek,
                     Optional = (DayOfWeek?)row.OptionalDate!.Value.DayOfWeek });
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(new[] { 60, 366, 1 }, rows.Select(row => row.DayOfYear));
             Assert.Equal(new[] { DayOfWeek.Thursday, DayOfWeek.Tuesday, DayOfWeek.Sunday }, rows.Select(row => row.DayOfWeek));
             Assert.Equal(new DayOfWeek?[] { DayOfWeek.Thursday, null, DayOfWeek.Sunday }, rows.Select(row => row.Optional));
@@ -1792,7 +1790,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 length = nextLength;
                 commands.Values.Clear();
                 commands.StringInputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal("native", rows[0].Part);
                 Assert.Equal("stored", rows[0].Converted);
                 Assert.True(rows[0].IsNull);
@@ -1816,7 +1814,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var nationalQuery = context.Set<SubstringNationalRow>()
                 .Where(row => row.Value.Substring(start, length) == national)
                 .Select(row => row.Value.Substring(start));
-            Assert.Equal("海", Assert.Single(async ? await nationalQuery.ToListAsync() : nationalQuery.ToList()));
+            Assert.Equal("海", Assert.Single(async ? await nationalQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : nationalQuery.ToList()));
             Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, national)
                 && parameter.OceanBaseDbType == (mode == OceanBaseCompatibilityMode.Oracle ? OceanBaseDbType.NChar : (OceanBaseDbType?)null));
         }
@@ -1850,7 +1848,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 needle = value;
                 commands.StringInputs.Clear();
                 commands.Values.Clear();
-                var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.True(row.Match);
                 Assert.False(row.Negated);
                 var sql = commands.Sql[^1];
@@ -1909,7 +1907,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Match = row.Caption!.Contains(needle), Negated = row.Converted.EndsWith(needle)
             });
             commands.Values.Clear();
-            Assert.Single(async ? await mixedMappings.ToListAsync() : mixedMappings.ToList());
+            Assert.Single(async ? await mixedMappings.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : mixedMappings.ToList());
             Assert.Equal(mode == OceanBaseCompatibilityMode.MySql
                 ? new object?[] { "海", "海", "海!", "海!", "海!", "海!" }
                 : new object?[] { "海", "海!" }, commands.Values);
@@ -1923,14 +1921,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 needle = value;
                 commands.StringInputs.Clear();
-                var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.True(row.Match);
                 Assert.False(row.Negated);
                 Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, value.ToString()));
                 Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, value + "!"));
                 Assert.All(commands.StringInputs, parameter => Assert.True(parameter.Size >= ((string)parameter.Value!).Length));
                 commands.StringInputs.Clear();
-                Assert.Single(async ? await national.ToListAsync() : national.ToList());
+                Assert.Single(async ? await national.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : national.ToList());
                 Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, value.ToString())
                     && parameter.OceanBaseDbType == (mode == OceanBaseCompatibilityMode.Oracle ? OceanBaseDbType.NChar : (OceanBaseDbType?)null));
             }
@@ -1939,7 +1937,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 needle = invalid;
                 commands.Sql.Clear();
                 var error = async
-                    ? await Assert.ThrowsAsync<ArgumentException>(() => query.ToListAsync())
+                    ? await Assert.ThrowsAsync<ArgumentException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken))
                     : Assert.Throws<ArgumentException>(() => query.ToList());
                 Assert.Contains("well-formed UTF-16", error.Message);
                 Assert.Empty(commands.Sql);
@@ -1979,7 +1977,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 fallback = value;
                 commands.StringInputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal("lower", rows[0].Lower);
                 Assert.Equal("UPPER", rows[0].Upper);
@@ -2037,7 +2035,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 count = count == 2 ? 1 : 2;
                 commands.StringInputs.Clear();
                 commands.Values.Clear();
-                var result = async ? await query.ToListAsync() : query.ToList();
+                var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(-1, result[0].Index);
                 Assert.Equal(4, result[0].Converted);
                 Assert.Null(result[1].Index);
@@ -2060,13 +2058,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 character = value;
                 commands.StringInputs.Clear();
-                _ = async ? await chars.ToListAsync() : chars.ToList();
+                _ = async ? await chars.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : chars.ToList();
                 Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, value.ToString()));
                 Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, value + "!"));
             }
             character = '\ud800';
             commands.Sql.Clear();
-            if (async) await Assert.ThrowsAsync<ArgumentException>(() => chars.ToListAsync());
+            if (async) await Assert.ThrowsAsync<ArgumentException>(() => chars.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<ArgumentException>(() => chars.ToList());
             Assert.Empty(commands.Sql);
         }
@@ -2101,7 +2099,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 characters = value;
                 commands.StringInputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal("x", rows[0].Plain);
                 Assert.Equal("x", rows[0].Converted);
                 Assert.Null(rows[1].Plain);
@@ -2115,12 +2113,12 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.All(commands.StringInputs, parameter => Assert.Equal(encoded, parameter.Value));
                 Assert.Contains(" IS NULL", commands.Sql[^1]);
                 commands.StringInputs.Clear();
-                var constantRows = async ? await forced.ToListAsync() : forced.ToList();
+                var constantRows = async ? await forced.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : forced.ToList();
                 Assert.Equal("x", constantRows[0].Converted);
                 Assert.Empty(commands.StringInputs);
                 if (characters is { Length: > 0 }) characters[0] = 'z';
                 commands.StringInputs.Clear();
-                _ = async ? await query.ToListAsync() : query.ToList();
+                _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 if (characters is { Length: > 0 })
                 {
                     var changed = mode == OceanBaseCompatibilityMode.Oracle ? new string(characters)
@@ -2144,7 +2142,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             }
             characters = ['\ud800'];
             commands.Sql.Clear();
-            if (async) await Assert.ThrowsAsync<ArgumentException>(() => query.ToListAsync());
+            if (async) await Assert.ThrowsAsync<ArgumentException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<ArgumentException>(() => query.ToList());
             Assert.Empty(commands.Sql);
         }
@@ -2176,7 +2174,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 (start, count) = bounds;
                 commands.Values.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal("h", rows[0].Tail);
                 Assert.Equal("he", rows[0].Range);
                 Assert.Null(rows[1].Tail);
@@ -2218,7 +2216,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 divisor = value;
                 commands.Values.Clear();
-                var results = async ? await query.ToListAsync() : query.ToList();
+                var results = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, results.Count);
                 Assert.Equal(-2, results[0].Quotient);
                 Assert.Equal(-1, results[0].Remainder);
@@ -2271,7 +2269,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 (mask, wideMask) = values;
                 commands.Values.Clear();
-                var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.Equal(-3, result.And);
                 Assert.Equal(-1, result.Or);
                 Assert.Equal(-4, result.Xor);
@@ -2334,7 +2332,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 count = value;
                 commands.Values.Clear();
                 commands.Inputs.Clear();
-                var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.Equal(int.MinValue, result.Left);
                 Assert.Equal(-1, result.Right);
                 Assert.Equal(long.MinValue, result.WideLeft);
@@ -2388,7 +2386,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 table.Rows.Add(0m, 1m, DBNull.Value);
                 commands.Values.Clear();
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.True(rows[0].Value);
                 Assert.False(rows[0].Negative);
@@ -2439,7 +2437,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 count = value;
                 commands.Values.Clear();
-                Assert.Null(Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+                Assert.Null(Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
                 var sql = commands.Sql[^1];
                 if (count is null)
                 {
@@ -2481,7 +2479,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 // The reader supplies known values; this does not execute the server concatenation function.
                 object native = oracle && string.IsNullOrEmpty(value) ? DBNull.Value : value ?? "";
                 table.Rows.Add(native);
-                var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.Equal(native == DBNull.Value ? null : native, result);
                 Assert.Contains(oracle ? " || " : "CONCAT(", commands.Sql[^1]);
                 Assert.DoesNotContain(" + ", commands.Sql[^1]);
@@ -2501,14 +2499,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             table.Rows.Clear();
             table.Rows.Add("client");
             var clientProjection = context.Set<ShortTextRow>().Select(row => AppendClientSuffix(row.Caption));
-            Assert.Equal("client!", Assert.Single(async ? await clientProjection.ToListAsync() : clientProjection.ToList()));
+            Assert.Equal("client!", Assert.Single(async ? await clientProjection.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : clientProjection.ToList()));
             var convertedValue = "";
             var convertedQuery = context.Set<ShortTextRow>().Where(row => row.Converted == convertedValue).Select(row => row.Caption);
             foreach (var value in new[] { "", "converted" })
             {
                 convertedValue = value;
                 commands.StringInputs.Clear();
-                Assert.Equal("client", Assert.Single(async ? await convertedQuery.ToListAsync() : convertedQuery.ToList()));
+                Assert.Equal("client", Assert.Single(async ? await convertedQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : convertedQuery.ToList()));
                 Assert.Equal(value + "!", Assert.Single(commands.StringInputs).Value);
             }
             Assert.Contains(oracle ? "N'!'" : "'!'", context.Set<ShortTextRow>()
@@ -2517,7 +2515,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var unsupported = context.Set<ShortTextRow>().Where(row => AppendClientSuffix(row.Caption) == "x");
             if (async)
             {
-                await Assert.ThrowsAsync<InvalidOperationException>(() => unsupported.ToListAsync());
+                await Assert.ThrowsAsync<InvalidOperationException>(() => unsupported.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             }
             else
             {
@@ -2545,7 +2543,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             foreach (var value in new string?[] { "present", "", null, "again", "", null })
             {
                 fallback = value;
-                Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+                Assert.Empty(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 var sql = commands.Sql[^1];
                 if (string.IsNullOrEmpty(value))
                 {
@@ -2578,24 +2576,24 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var boundary = "longer🌊query";
             var query = context.Set<ShortTextRow>().Where(row => row.Caption == boundary)
                 .Select(row => new { row.Caption, row.Converted });
-            var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal("海🌊", result.Caption);
             Assert.Equal("海🌊河", result.Converted);
             Assert.Equal(boundary, Assert.Single(commands.StringInputs).Value);
             Assert.Equal(boundary.Length, commands.StringInputs[0].Size);
             var row = new ShortTextRow { Code = "id", Caption = result.Caption, Converted = result.Converted };
             context.Add(row);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains("海🌊河!", commands.Values);
             row.Caption = null;
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             row.Caption = "";
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             context.ChangeTracker.Clear();
             row = new ShortTextRow { Code = "original-key-longer-than-column", Caption = "old" };
             context.Attach(row);
             row.Caption = "海🌊";
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains("original-key-longer-than-column", commands.Values);
         }
 
@@ -2619,7 +2617,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             context.Add(new ShortTextRow { Code = "id", Caption = invalid == 0 ? "海🌊河" : invalid == 2 ? "\ud800" : "ok",
                 Converted = invalid == 1 ? "海🌊河岸" : "ok" });
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsAssignableFrom<ArgumentException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -2647,7 +2645,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var boundary = "海洋🌊数据库";
             var query = context.Set<TextParameterRow>().Where(row => row.Caption == boundary && row.State == RowState.Active)
                 .Select(row => new { row.Caption, row.Fixed, row.State, row.Token });
-            var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal("海洋", result.Caption);
             Assert.Equal("海", result.Fixed);
             Assert.Equal(RowState.Active, result.State);
@@ -2659,7 +2657,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Contains(oracle ? "N'Active'" : "'Active'", query.ToQueryString());
             context.Add(new TextParameterRow { Id = 1, Caption = result.Caption, Fixed = result.Fixed,
                 State = result.State, Token = result.Token });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             foreach (var value in new[] { "海洋", "Active", token.ToString() })
             {
                 Assert.Contains(commands.StringInputs, parameter => Equals(parameter.Value, value)
@@ -2688,7 +2686,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var boundary = decimal.MaxValue;
             var query = context.Set<DecimalRow>().Where(row => row.Value < boundary)
                 .Select(row => new { row.Value, row.Converted, row.Optional });
-            var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(999.99m, result.Value);
             Assert.Equal(1.25m, result.Converted);
             Assert.Null(result.Optional);
@@ -2699,7 +2697,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Contains("79228162514264337593543950335.0", context.Set<DecimalRow>()
                 .Select(row => row.Value == 1m ? decimal.MaxValue : row.Value).ToQueryString());
             context.Add(new DecimalRow { Id = 1, Value = 999.9900m, Converted = 1.25m });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(2.5m, commands.Values);
             Assert.All(commands.DecimalInputs, parameter =>
             {
@@ -2724,7 +2722,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             context.Add(new DecimalRow { Id = 1, Value = converted ? 1m : 0.001m,
                 Converted = converted ? 500m : 1m });
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsAssignableFrom<ArgumentException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -2749,7 +2747,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<FixedPointAliasRow>().Where(row => row.Decimal < upper && row.Numeric > lower
                     && row.Converted > fractional && row.Unqualified == fractional)
                 .Select(row => new { row.Decimal, row.Numeric, row.Converted, row.Unqualified });
-            var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(12m, result.Decimal);
             Assert.Equal(-3m, result.Numeric);
             Assert.Equal(2m, result.Converted);
@@ -2762,7 +2760,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
 
             context.Add(new FixedPointAliasRow { Id = 1, Decimal = decimal.MaxValue, Numeric = decimal.MinValue,
                 Converted = 0.5m, Unqualified = 0.125m });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             foreach (var value in new[] { decimal.MaxValue, decimal.MinValue, 1m, 0.125m })
             {
                 Assert.Contains(value, commands.Values);
@@ -2789,7 +2787,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.Add(new FixedPointAliasRow { Id = 1, Decimal = invalid == 0 ? 0.1m : 1m,
                 Numeric = invalid == 1 ? 0.1m : 1m, Converted = invalid == 2 ? 0.25m : 0.5m,
                 Unqualified = 0.125m });
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<ArgumentException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -2819,10 +2817,10 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var sql = query.ToQueryString();
             Assert.Contains(".123456", sql);
             Assert.Contains(".123456", context.Set<NarrowTemporalRow>().Select(row => row.Stamp < new DateTime(2026, 11, 10, 12, 0, 0).AddTicks(1234560)).ToQueryString());
-            Assert.Equal(1, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+            Assert.Equal(1, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
             context.Add(new NarrowTemporalRow { Id = 2, Stamp = new DateTime(2026, 11, 10),
                 Date = new DateTime(2026, 11, 10), Zoned = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero) });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
         }
 
         [Theory]
@@ -2836,7 +2834,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture();
             await using var context = CreateContext(mode, commands);
             context.Add(new NarrowTemporalRow { Id = 1, Stamp = new DateTime(2026, 11, 10).AddTicks(10) });
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<ArgumentException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -2860,13 +2858,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands);
             var query = context.Set<FloatingRow>().Select(row => new { row.Id, row.Narrow, row.Wide, row.Converted, row.Optional });
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(1.25d, row.Narrow);
             Assert.Equal(1.25f, row.Wide);
             Assert.Equal(1.25d, row.Converted);
             Assert.Null(row.Optional);
             context.Add(new FloatingRow { Id = row.Id, Narrow = row.Narrow, Wide = row.Wide, Converted = row.Converted });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(1.25d, commands.Values);
             Assert.Contains(1.25f, commands.Values);
             Assert.Contains(2.5d, commands.Values);
@@ -2903,7 +2901,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             var query = context.Set<FloatingRow>().OrderBy(row => row.Id)
                 .Select(row => new { row.Id, row.Narrow, row.Wide, row.Converted, row.Optional });
-            var rows = async ? await query.ToListAsync() : query.ToList();
+            var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(cases.Length, rows.Count);
             for (var i = 0; i < cases.Length; i++)
             {
@@ -2944,7 +2942,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             context.Add(new FloatingRow { Id = 1, Narrow = converted ? 1 : double.MaxValue,
                 Converted = converted ? double.MaxValue / 2 : 1 });
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -2974,13 +2972,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.Add(entity);
             if (overflow)
             {
-                var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 Assert.IsType<OverflowException>(exception.InnerException);
             }
             else
             {
-                Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
                 Assert.Equal(1.25f, entity.Value);
                 Assert.Equal(1.25d, entity.Wide);
                 Assert.Equal(0.625d, entity.Converted);
@@ -3017,13 +3015,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 context.Add(entity);
                 if (float.IsInfinity(item.Single))
                 {
-                    var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                    var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                         : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                     Assert.IsType<OverflowException>(exception.InnerException);
                 }
                 else
                 {
-                    Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                    Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
                     Assert.Equal(BitConverter.SingleToInt32Bits(item.Single), BitConverter.SingleToInt32Bits(entity.Value));
                     Assert.Equal(BitConverter.DoubleToInt64Bits(item.Double), BitConverter.DoubleToInt64Bits(entity.Wide));
                     Assert.Equal(BitConverter.DoubleToInt64Bits(item.Double / 2), BitConverter.DoubleToInt64Bits(entity.Converted));
@@ -3050,7 +3048,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture { Results = table };
             await using var context = CreateContext(mode, commands);
             var query = context.Set<GuidStorageRow>().Select(row => new { row.Id, row.Text, row.Binary, row.Optional });
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(token, row.Text);
             Assert.Equal(token, row.Binary);
             Assert.Null(row.Optional);
@@ -3058,7 +3056,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Contains("00112233-4455-6677-8899-aabbccddeeff", sql);
             Assert.Contains("33221100554477668899AABBCCDDEEFF", sql);
             context.Add(new GuidStorageRow { Id = row.Id, Text = row.Text, Binary = row.Binary });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains("00112233-4455-6677-8899-aabbccddeeff", commands.Values);
             Assert.Equal(token.ToByteArray(), Assert.Single(commands.Values.OfType<byte[]>()));
             Assert.Contains(DBNull.Value, commands.Values);
@@ -3081,7 +3079,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             var entity = new GeneratedExplicitGuid { Id = 1 };
             context.Add(entity);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(token, entity.Data);
         }
 
@@ -3131,7 +3129,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             var query = context.Set<NarrowScalarRow>().Select(row => new { row.Id, row.Count, row.State, row.Enabled });
 
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(123L, row.Count);
             Assert.Equal(RowState.Active, row.State);
             Assert.True(row.Enabled);
@@ -3140,7 +3138,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(oracle ? "NUMBER(3)" : "BOOLEAN", entityType.FindProperty(nameof(NarrowScalarRow.Enabled))!.GetRelationalTypeMapping().StoreType);
             context.Add(new NarrowScalarRow { Id = row.Id, Count = row.Count, State = row.State, Enabled = row.Enabled });
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(123L, commands.Values);
             Assert.Contains(2, commands.Values);
             Assert.Contains(oracle ? (object)1m : true, commands.Values);
@@ -3156,7 +3154,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new CommandCapture();
             await using var context = CreateContext(mode, commands);
             context.Add(new NarrowScalarRow { Id = 1, Count = mode == OceanBaseCompatibilityMode.Oracle ? 1000 : 8388608 });
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -3180,7 +3178,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, commands);
             var query = context.Set<BinaryRow>().Select(row => new { row.Id, row.Payload, row.Optional, row.Hex });
 
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(bytes, row.Payload);
             Assert.Null(row.Optional);
             Assert.Equal("0080FF00", row.Hex);
@@ -3189,7 +3187,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(mode == OceanBaseCompatibilityMode.Oracle ? "RAW(8)" : "VARBINARY(8)", mapping.StoreType);
             context.Add(new BinaryRow { Id = row.Id, Payload = row.Payload, Hex = row.Hex });
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(2, commands.Values.OfType<byte[]>().Count(value => value.SequenceEqual(bytes)));
             Assert.Contains(DBNull.Value, commands.Values);
         }
@@ -3206,7 +3204,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.Add(new BinaryRow { Id = 1, Payload = new byte[9], Hex = "01" });
 
             var exception = async
-                ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<ArgumentException>(exception.InnerException);
             Assert.Empty(commands.Sql);
@@ -3236,7 +3234,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var guidEntity = new GeneratedGuid { Id = 1 };
             context.Add(guid ? (object)guidEntity : binaryEntity);
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             if (guid) Assert.Equal(token, guidEntity.Data);
             else Assert.Equal(bytes, binaryEntity.Data);
         }
@@ -3268,7 +3266,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<TemporalRow>().Select(row => new
                 { row.Id, row.Date, row.Stamp, row.Zoned, row.Clock, row.Duration, row.OptionalDate });
 
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
 
             Assert.Equal(new DateOnly(2026, 11, 10), row.Date);
             Assert.Equal(stamp, row.Stamp);
@@ -3279,7 +3277,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Null(row.OptionalDate);
             context.Add(new TemporalRow { Id = row.Id, Date = row.Date, Stamp = row.Stamp, Zoned = row.Zoned,
                 Clock = row.Clock, Duration = row.Duration });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(commands.Values, value => Equals(value, new DateTime(2026, 11, 10)));
             Assert.Contains(commands.Values, value => Equals(value, stamp));
             Assert.Contains(commands.Values, value => Equals(value, DBNull.Value));
@@ -3310,7 +3308,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var zonedEntity = new GeneratedZoned { Id = 1 };
             context.Add(zoned ? (object)zonedEntity : plainEntity);
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             if (zoned)
             {
                 Assert.Equal(date.UtcTicks, zonedEntity.Stamp.UtcTicks);
@@ -3334,7 +3332,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var entity = new KeyOnly();
             context.Add(entity);
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(42, entity.Id);
         }
 
@@ -3353,7 +3351,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(OceanBaseCompatibilityMode.Oracle, commands);
             if (converted) context.Add(new GeneratedState { Id = 1 });
             else context.Add(new KeyOnly());
-            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<InvalidCastException>(exception.InnerException);
             Assert.Single(commands.Sql);
@@ -3372,7 +3370,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var key = new KeyOnly();
                 context.Add(entity);
                 context.Add(key);
-                Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                Assert.Equal(2, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
                 Assert.Equal(RowState.Active, entity.State);
                 Assert.Equal(2, key.Id);
             }
@@ -3390,7 +3388,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.Add(new KeyOnly());
 
             var exception = async
-                ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
 
             if (overflow)
@@ -3413,7 +3411,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var entity = new GeneratedFlag { Id = 5 };
             context.Add(entity);
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.True(entity.Enabled);
             Assert.Contains(commands.Sql, sql => sql.Contains("RETURNING \"Enabled\"", StringComparison.Ordinal));
         }
@@ -3441,7 +3439,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<ScalarRow>().Select(row => new
                 { row.Id, row.Count, row.Enabled, row.OptionalCount, row.OptionalFlag, row.State, row.Token });
 
-            var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
 
             Assert.Equal(17, row.Id);
             Assert.Equal(uint.MaxValue, row.Count);
@@ -3451,7 +3449,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(RowState.Active, row.State);
             Assert.Equal(token, row.Token);
             context.Add(new ScalarRow { Id = row.Id, Count = row.Count, Enabled = row.Enabled, State = row.State, Token = row.Token });
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(commands.Values, value => Equals(value, uint.MaxValue));
             Assert.Contains(commands.Values, value => Equals(value, 2));
             Assert.Contains(commands.Values, value => Equals(value, oracle ? 1m : (object)true));
@@ -3478,7 +3476,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var customer = new Customer { Name = "O'Reilly", Version = 1 };
             context.Add(customer);
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(42, customer.Id);
             Assert.Contains(commands.Sql, sql => sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
             Assert.Contains(commands.Values, value => Equals(value, "O'Reilly"));
@@ -3494,11 +3492,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             }
 
             customer.Name = "Updated";
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(commands.Sql, sql => sql.StartsWith("UPDATE", StringComparison.Ordinal));
 
             context.Remove(customer);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Contains(commands.Sql, sql => sql.StartsWith("DELETE", StringComparison.Ordinal));
         }
 
@@ -3517,7 +3515,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
 
             if (async)
             {
-                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
+                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken));
             }
             else
             {
@@ -3539,7 +3537,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var minimumId = 3;
             var query = context.Set<Customer>().Where(customer => customer.Id > minimumId).Select(customer => customer.Id);
 
-            var values = async ? await query.ToListAsync() : query.ToList();
+            var values = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
             Assert.Equal([42], values);
             Assert.Contains(commands.Sql, sql => sql.Contains("WHERE", StringComparison.Ordinal));
@@ -3572,7 +3570,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var entity = new KeyOnly();
             context.Add(entity);
 
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(42, entity.Id);
             Assert.Contains(commands.Sql, sql => sql.Contains(
                 mode == OceanBaseCompatibilityMode.MySql ? "() VALUES ()" : "(\"Id\") VALUES (DEFAULT)", StringComparison.Ordinal));
@@ -3598,7 +3596,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
 
             if (async)
             {
-                await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync());
+                await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken));
             }
             else
             {
@@ -3617,7 +3615,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(OceanBaseCompatibilityMode.MySql, commands);
             context.Add(new MultipleGeneratedKey());
 
-            var exception = async ? await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync())
+            var exception = async ? await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<NotSupportedException>(() => context.SaveChanges());
 
             Assert.Contains("at most one generated identity", exception.Message, StringComparison.Ordinal);
@@ -3641,7 +3639,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 .AddInterceptors(new NoNetworkConnection(), commands).Options;
             await using var context = new GlobalBooleanContext(options);
             var query = context.Set<BooleanXorRow>().Select(row => row.Native ^ row.Number);
-            Assert.Equal(new[] { true, false }, async ? await query.ToListAsync() : query.ToList());
+            Assert.Equal(new[] { true, false }, async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
             Assert.DoesNotContain("THEN 'Y'", commands.Sql[^1]);
             Assert.DoesNotContain("THEN N'Y'", commands.Sql[^1]);
         }
@@ -3680,7 +3678,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 flag = value;
                 commands.Values.Clear();
-                var row = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+                var row = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 Assert.Equal(false, row.Not);
                 Assert.Null(row.And);
                 Assert.Equal(true, row.Or);
@@ -3781,7 +3779,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 flag = value;
                 fallback = value == true;
                 commands.Values.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(true, rows[0].Equal);
                 Assert.False(rows[0].Boxed);
@@ -3865,7 +3863,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 flag = value;
                 commands.Values.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(-1, rows[0].Typed);
                 Assert.Equal(0, rows[0].Boxed);
@@ -3948,7 +3946,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     0m, DBNull.Value, DBNull.Value, 0m, DBNull.Value);
                 commands.Values.Clear();
                 commands.Inputs.Clear();
-                var rows = async ? await query.ToListAsync() : query.ToList();
+                var rows = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 Assert.Equal(2, rows.Count);
                 Assert.Equal(true, rows[0].Equal);
                 Assert.Equal(false, rows[0].Different);
