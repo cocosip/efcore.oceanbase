@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OceanBase.EntityFrameworkCore.LiveTests
 {

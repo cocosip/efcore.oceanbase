@@ -97,7 +97,7 @@ The branch starts from `efcore/9.0` revision `7ca675f`. Windows ran SDK 10.0.403
   `System.Text.Json` 8.0.5. A repeat audit of the Provider, package-consumer and
   tooling graphs for both patches found zero matches. See `audit-secured.log` and
   `audit-tooling-secured.log`.
-- **R-02** — `dotnet test OceanBase.EntityFrameworkCore.slnx -c Release --no-restore -m:1 -nr:false`
+- **R-02** — `dotnet test OceanBase.EntityFrameworkCore.slnx -c Release --no-restore`
   passed 5,813 cases with EF 8.0.0 and 5,817 with EF 8.0.34. Each passed 2,775 unit, 2,450
   intercepted functional and 2 consumer configuration tests. The six relational model-building
   families passed 586 and 590 cases respectively, in both modes. There were zero failures or skips.

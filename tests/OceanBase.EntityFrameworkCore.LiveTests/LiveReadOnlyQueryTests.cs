@@ -7,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using OceanBase.EntityFrameworkCore;
 using OceanBaseConnector;
 using Xunit;
-using Xunit.Abstractions;
 using Xunit.Sdk;
 using Mode = OceanBase.EntityFrameworkCore.OceanBaseCompatibilityMode;
 

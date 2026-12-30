@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using OceanBase.EntityFrameworkCore.Metadata;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OceanBase.EntityFrameworkCore.UnitTests;
 
