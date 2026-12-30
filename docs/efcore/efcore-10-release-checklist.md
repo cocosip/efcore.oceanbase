@@ -198,7 +198,7 @@ remains in the feature/gap inventories and is not expanded merely to raise a pas
 Ordinary local regression (excluding the live project):
 
 ```powershell
-dotnet test OceanBase.EntityFrameworkCore.slnx -c Release --report-trx --results-directory artifacts/release/local
+dotnet test OceanBase.EntityFrameworkCore.slnx -c Release --logger 'trx;LogFilePrefix=release' --results-directory artifacts/release/local
 ```
 
 For read-only profiles, check local shape first, then explicitly run native cases (enable schema opt-in only when DDL is needed):
@@ -209,7 +209,7 @@ $env:OCEANBASE_RUN_LIVE_TESTS='1'
 $env:OCEANBASE_LIVE_DISABLE_TLS='1'
 dotnet test tests/OceanBase.EntityFrameworkCore.LiveTests -c Release --filter FullyQualifiedName~LiveReadOnlyQueryTests
 $env:OCEANBASE_RUN_LIVE_SCHEMA_TESTS='1'
-dotnet test tests/OceanBase.EntityFrameworkCore.LiveTests -c Release --report-trx --results-directory artifacts/release/live
+dotnet test tests/OceanBase.EntityFrameworkCore.LiveTests -c Release --logger 'trx;LogFilePrefix=release-live' --results-directory artifacts/release/live
 ```
 
 Package-content gates use the existing [Verify-Package.ps1](../../tests/OceanBase.EntityFrameworkCore.PackageConsumer/Verify-Package.ps1),
