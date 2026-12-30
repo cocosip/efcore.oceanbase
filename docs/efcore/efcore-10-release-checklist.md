@@ -1,6 +1,6 @@
 # EF Core 10 Release Acceptance Checklist
 
-Updated 2026-12-29. This checklist records tests, evidence and release gates.
+Updated 2026-12-30. This checklist records tests, evidence and release gates.
 See the [feature inventory](efcore-10-feature-matrix.md) for code scope and the [gap inventory](efcore-10-gap-matrix.md) for individual development states.
 The historical implementation candidate is `e25988a`, using published OceanBaseConnector 0.4.0. Its
 evidence below supersedes earlier checkpoints for this bounded release. Implementation status remains
@@ -30,8 +30,22 @@ Local verification was completed on 2026-12-29 on Windows x64 (SDK 10.0.403, run
   net10.0 asset, EF range, Connector 0.6.0); local candidate SHA-256
   `626348C5A4E3E32F808AFA26C7DF34AE68EAC97C67D1FD17C57E00B4621A62F1`. Isolated PackageConsumer
   passed on EF 10.0.16 with default Provider 10.0.3. Verify-Tooling passed on EF 10.0.14.
-- Live database, samples, platform CI and publication are not part of this local preparation run and
-  remain pending for the release revision. Evidence is under `artifacts/connector-060/`.
+Live database verification was completed on 2026-12-30 against OceanBase 4.4.2.2 standalone through
+its ordinary direct endpoint (port 2881). MySQL live tests used a tenant administrator connection,
+which is required for sequence catalog metadata; Oracle live tests used the application and
+management connections.
+
+- Live suite: 36 classes / 975 cases passed with 0 failed and 0 skipped (including 11 local
+  `ReadOnlyQueryProfileTests` shape checks). Thirty-four classes / 767 cases passed under
+  `TLS Mode=Required`, with isolated retries after transient connection resets.
+  `LiveRelationalQueryTests` (80 cases) and `LiveStringQueryTests` (128 cases) passed together under
+  the recorded TLS Disabled ordinary-direct profile (`OCEANBASE_LIVE_DISABLE_TLS=1`) after
+  TLS Required retries hit socket resets. `LiveConnectionTests` passed 2/2 under `TLS Mode=Required`.
+  Logs and TRX evidence are in ignored `artifacts/connector-060/ef10/live/`.
+- Live environment: MySQL string-query tests require `utf8mb4_bin` or `utf8mb4_unicode_ci`; the
+  `appdb` default collation was temporarily set to `utf8mb4_bin` for the recorded string-query run
+  and restored to its original `utf8mb4_general_ci`. Post-run catalogs show zero remaining test-owned
+  `EFT_` tables or sequences. Samples and hosted platform CI remain pending for the release revision.
 
 ## Acceptance states and completion criteria
 
@@ -48,14 +62,14 @@ Local verification was completed on 2026-12-29 on Windows x64 (SDK 10.0.403, run
 | --- | --- | --- |
 | R-01 Dependency and source identity | Local candidate passed; final revision pending | Candidate package 10.0.3 resolves Connector 0.6.0 and passes nuspec/asset checks. Repack and verify the final release revision before publication |
 | R-02 Local / TST-01 | Local candidate passed | Release suite passed 7,021 tests with 16 existing specification skips and 0 failures; resolved Connector 0.6.0. This is not the complete upstream runtime specification suite |
-| R-03 Live database / TST-02 | Historical evidence only; 0.6.0 rerun pending | Earlier live runs belong to recorded 10.0.2 revisions and are not acceptance of this revision. Fresh both-mode live, sample and TLS checks remain pending |
+| R-03 Live database / TST-02 | Live suites passed; samples pending | Both modes passed 36 live classes / 975 cases on OceanBase 4.4.2.2 direct port 2881: 34 classes / 767 cases under TLS Required (isolated retries after transient resets) and 2 classes / 208 cases under the recorded TLS Disabled ordinary-direct profile; `LiveConnectionTests` passed 2/2 under TLS Required. Isolation sample and migration sample remain pending |
 | R-04 PKG-01..04 | Local candidate passed; publication pending | Package archive/revision checks and isolated PackageConsumer on EF 10.0.16 passed against the local feed. NuGet publication and hosted checks remain pending |
-| R-05 Tooling / DEF-01/02/08 | Local candidate passed for EF 10.0.14 tooling; live checks pending | Verify-Tooling passed on EF 10.0.14 against the local package. Live metadata/scaffolding checks remain pending for this revision; historical NativeAOT remains limited to its recorded Windows profile |
-| R-06 Platforms | Patch CI pending | Local Windows checks pass. Linux/hosted branch CI and tag verification remain pending for this revision |
-| R-07 Environment / REL-01 | Historical direct profile only; 0.6.0 rerun pending | Earlier direct OceanBase 4.4.2.2 TLS Required evidence is historical. Connector 0.6.0 includes driver-side OB20/ODP changes; Provider acceptance of Proxy/HA/OB20, VerifyFull trust-chain/mTLS and distributed ambient transactions remains excluded or pending |
+| R-05 Tooling / DEF-01/02/08 | Local candidate passed for EF 10.0.14 tooling; live metadata/scaffolding passed; sample migration pending | Verify-Tooling passed on EF 10.0.14 against the local package, and live metadata/scaffolding tests passed in the recorded live suite. The migration sample remains pending; historical NativeAOT remains limited to its recorded Windows profile |
+| R-06 Platforms | Patch CI pending | Local Windows live and solution checks pass. Linux/hosted branch CI and tag verification remain pending for this revision |
+| R-07 Environment / REL-01 | Ordinary direct profile passed; extended deployments unverified | OceanBase 4.4.2.2 direct port 2881 passed both modes under TLS Required (including `LiveConnectionTests` 2/2) and under the recorded TLS Disabled ordinary-direct profile for the two heaviest classes. Connector 0.6.0 includes driver-side OB20/ODP changes; Provider acceptance of Proxy/HA/OB20, VerifyFull trust-chain/mTLS and distributed ambient transactions remains excluded or pending |
 | R-08 Review / REL-02 | Patch scope review recorded; independent review pending | Maintenance diff is limited to Connector/version metadata, consumer defaults and documentation; no Provider runtime changes. Independent review and final diff verification remain pending |
-| R-09 Sensitive information/cleanup | Live rerun pending | No live database writes were performed in this local preparation; credentials and live cleanup evidence must be refreshed for the release revision |
-| R-10 Release operations | Pending; not authorized | No tag, push or NuGet publication was performed or authorized. Prepare the final release revision and obtain authorization |
+| R-09 Sensitive information/cleanup | Passed for recorded live runs | Post-run MySQL and Oracle catalogs show zero leftover test-owned `EFT_` tables or sequences; `appdb` default collation was restored to `utf8mb4_general_ci`. No credentials or connection strings were recorded |
+| R-10 Release operations | Authorized; release execution and hosted publication pending | The user authorized release tags, branch push and the matching CI/CD publication for 8.0.3, 9.0.3 and 10.0.3 on 2026-12-30. Tag verification and NuGet publication results remain pending |
 
 ## Historical initial stable release preparation
 
