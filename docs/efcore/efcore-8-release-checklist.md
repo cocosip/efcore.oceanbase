@@ -24,8 +24,22 @@ Local verification was completed on 2026-12-29 on Windows x64 (SDK 10.0.403, run
   `CEC7863C1334FBF6AF4DE8755B6A187A27F3BFEF5AF166F12CB67FF6C0F97A12`. Isolated PackageConsumer
   passed on EF 8.0.34 with default Provider 8.0.3; floor 8.0.0 remains an explicit override with
   the recorded baseline limitation. Verify-Tooling passed on EF 8.0.34.
-- Live database, samples, platform CI and publication are not part of this local preparation run and
-  remain pending for the release revision. Evidence is under `artifacts/connector-060/`.
+Live database verification was completed on 2026-12-30 against OceanBase 4.4.2.2 standalone through
+its ordinary direct endpoint (port 2881). MySQL live tests used a tenant administrator connection,
+which is required for sequence catalog metadata; Oracle live tests used the application and
+management connections.
+
+- Live suite: 36 classes / 967 cases passed with 0 failed and 0 skipped (including 11 local
+  `ReadOnlyQueryProfileTests` shape checks). Seven classes / 205 cases passed under
+  `TLS Mode=Required`; twenty-nine classes / 762 cases passed under the recorded TLS Disabled
+  ordinary-direct profile (`OCEANBASE_LIVE_DISABLE_TLS=1`) after concurrent branch runs overloaded
+  the server and TLS Required retries hit connection resets. `LiveConnectionTests` is included in
+  the TLS Required classes and passed 2/2. Logs and TRX evidence are in ignored
+  `artifacts/connector-060/ef8/live/final/`.
+- Live environment: MySQL string-query tests require `utf8mb4_bin` or `utf8mb4_unicode_ci`; the
+  `appdb` default collation was temporarily set to `utf8mb4_bin` for the recorded string-query run
+  and restored to its original `utf8mb4_general_ci`. Post-run catalogs show zero remaining test-owned
+  `EFT_` tables or sequences. Samples and hosted platform CI remain pending for the release revision.
 
 ## Target and branch
 
@@ -45,14 +59,14 @@ Local verification was completed on 2026-12-29 on Windows x64 (SDK 10.0.403, run
 | --- | --- | --- |
 | R-01 Dependency and source identity | Local candidate passed; final revision pending | Candidate package 8.0.3 resolves Connector 0.6.0 and passes nuspec/asset checks. Repack and verify the final release revision before publication. |
 | R-02 Local and relational specifications | Local candidate passed | Release suite passed 5,818 tests with 0 failures or skips; resolved Connector 0.6.0. |
-| R-03 Live database | Historical evidence only; 0.6.0 rerun pending | Earlier live runs belong to recorded 8.0.2 revisions and are not acceptance of this revision. Fresh both-mode live, sample and TLS checks remain pending. |
+| R-03 Live database | Live suites passed; samples pending | Both modes passed 36 live classes / 967 cases on OceanBase 4.4.2.2 direct port 2881: 7 classes / 205 cases under TLS Required and 29 classes / 762 cases under the recorded TLS Disabled ordinary-direct profile. Isolation and migration samples remain pending. |
 | R-04 Package compatibility | Local candidate passed; publication pending | Package archive/revision checks and isolated PackageConsumer on EF 8.0.34 passed against the local feed. Floor 8.0.0 remains an explicit override with the recorded baseline limitation. NuGet publication and hosted checks remain pending. |
-| R-05 Migrations, scaffolding and code generation | Local candidate passed for 8.0.34 tooling; live checks pending | Verify-Tooling passed on EF 8.0.34 against the local package. Live migration sample and metadata/scaffolding checks remain pending for this revision. |
-| R-06 Platform and CI | Patch CI pending | Local Windows checks pass. Linux/hosted branch CI and tag verification remain pending for this revision. |
-| R-07 Deployment and compatibility modes | Historical direct profile only; 0.6.0 rerun pending | Earlier direct OceanBase 4.4.2.2 TLS Required evidence is historical. Connector 0.6.0 includes driver-side OB20/ODP changes; Provider acceptance of Proxy/HA/OB20, VerifyFull trust-chain/mTLS and distributed ambient transactions remains excluded or pending. |
+| R-05 Migrations, scaffolding and code generation | Local candidate passed for 8.0.34 tooling; live metadata/scaffolding passed; sample migration pending | Verify-Tooling passed on EF 8.0.34 against the local package, and live metadata/scaffolding tests passed in the recorded live suite. The migration sample remains pending. |
+| R-06 Platform and CI | Patch CI pending | Local Windows live and solution checks pass. Linux/hosted branch CI and tag verification remain pending for this revision. |
+| R-07 Deployment and compatibility modes | Ordinary direct profile passed; extended deployments unverified | OceanBase 4.4.2.2 direct port 2881 passed both modes under TLS Required (7 classes / 205 cases, including `LiveConnectionTests` 2/2) and under the recorded TLS Disabled ordinary-direct profile (29 classes / 762 cases). Connector 0.6.0 includes driver-side OB20/ODP changes; Provider acceptance of Proxy/HA/OB20, VerifyFull trust-chain/mTLS and distributed ambient transactions remains excluded or pending. |
 | R-08 Review | Patch scope review recorded; independent review pending | Maintenance diff is limited to Connector/version metadata, consumer defaults and documentation; no Provider runtime changes. Independent review and final diff verification remain pending. |
-| R-09 Sensitive data and database cleanup | Live rerun pending | No live database writes were performed in this local preparation; credentials and live cleanup evidence must be refreshed for the release revision. |
-| R-10 Publication | Pending; not authorized | No tag, push or NuGet publication was performed or authorized. Prepare the final release revision and obtain authorization. |
+| R-09 Sensitive data and database cleanup | Passed for recorded live runs | Post-run MySQL and Oracle catalogs show zero leftover test-owned `EFT_` tables or sequences; `appdb` default collation was restored to `utf8mb4_general_ci`. No credentials or connection strings were recorded. |
+| R-10 Publication | Authorized; release execution and hosted publication pending | The user authorized release tags, branch push and the matching CI/CD publication for 8.0.3, 9.0.3 and 10.0.3 on 2026-12-30. Tag verification and NuGet publication results remain pending. |
 
 ## Recording results
 
