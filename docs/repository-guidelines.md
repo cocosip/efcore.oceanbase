@@ -82,6 +82,11 @@ Every provider feature has a unit or relational test that proves its generated S
 registration. Live tests are separate and must record the OceanBase server version, tenant mode, transport,
 authentication, client runtime and provider options.
 
+All test projects use Microsoft.Testing.Platform as selected by the root `global.json`. Unit, functional,
+consumer and live tests use xUnit v3. SpecificationTests remains on xUnit v2 through `YTest.MTP.XUnit2` because
+the EF Core 10 specification-test package is compiled against xUnit v2. Test runs write TRX evidence with
+`--report-trx` from `Microsoft.Testing.Extensions.TrxReport` instead of VSTest logger options.
+
 Required test layers are:
 
 1. Provider unit tests for options, mode selection, mappings and SQL fragments.
