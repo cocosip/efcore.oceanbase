@@ -54,7 +54,7 @@ public sealed class LiveTextStorageTests
                 context.Add(invalid);
                 var writes = observer.ParameterWrites;
                 var error = async
-                    ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                    ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 Assert.IsType<ArgumentException>(error.InnerException);
                 Assert.Equal(writes, observer.ParameterWrites);
@@ -135,7 +135,7 @@ public sealed class LiveTextStorageTests
             Assert.Contains("4.4.2.2", context.Database.GetDbConnection().ServerVersion, StringComparison.Ordinal);
             var identifier = context.GetService<ISqlGenerationHelper>().DelimitIdentifier(context.Table);
             var sql = "ALTER TABLE " + identifier + " ADD (\"NationalLob\" NCLOB)";
-            var error = async ? await Assert.ThrowsAsync<OceanBaseException>(() => context.Database.ExecuteSqlRawAsync(sql))
+            var error = async ? await Assert.ThrowsAsync<OceanBaseException>(() => context.Database.ExecuteSqlRawAsync(sql, cancellationToken: TestContext.Current.CancellationToken))
                 : Assert.Throws<OceanBaseException>(() => context.Database.ExecuteSqlRaw(sql));
             Assert.Equal(902, error.ServerErrorCode);
             Assert.Equal(1, async ? await context.Set<Row>().CountAsync() : context.Set<Row>().Count());
@@ -174,7 +174,7 @@ public sealed class LiveTextStorageTests
                 var row = new Row { Id = 99, BytePlain = fixedLength ? null : text, ByteFixed = fixedLength ? text : null };
                 context.Add(row);
                 var writes = observer.ParameterWrites;
-                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 if (localRejection) Assert.IsType<ArgumentException>(error.InnerException);
                 else Assert.Equal(12899, Assert.IsType<OceanBaseException>(error.InnerException).ServerErrorCode);

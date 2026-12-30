@@ -64,14 +64,14 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
             Assert.Contains("Synthetic third CREATE failure", error.Message);
             Assert.Equal(new[] { root + "A", root + "B" }, failure.Created);
             await using var check = new Context(options!, root!);
-            if (async) await check.Database.OpenConnectionAsync(); else check.Database.OpenConnection();
+            if (async) await check.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken); else check.Database.OpenConnection();
             foreach (var name in new[] { root + "A", root + "B", root + "C" })
             {
                 var sql = mode == OceanBaseCompatibilityMode.MySql
                     ? "SELECT table_name AS `Value` FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = {0}"
                     : "SELECT TABLE_NAME AS \"Value\" FROM USER_TABLES WHERE TABLE_NAME = {0}";
                 var query = check.Database.SqlQueryRaw<string>(sql, name);
-                Assert.Empty(async ? await query.ToArrayAsync() : query.ToArray());
+                Assert.Empty(async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
             }
         }
 

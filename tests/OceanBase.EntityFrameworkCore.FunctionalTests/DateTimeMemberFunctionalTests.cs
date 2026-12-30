@@ -31,7 +31,7 @@ public sealed class DateTimeMemberFunctionalTests
             .Where(row => row.OptionalStamp!.Value.Date == target)
             .Select(row => row.Stamp.Date);
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal(new DateTime(2026, 11, 12), Assert.Single(result));
         var sql = Assert.Single(capture.Sql);
@@ -62,7 +62,7 @@ public sealed class DateTimeMemberFunctionalTests
             Today = DateTime.Today
         });
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(new DateTime(2026, 11, 16, 10, 20, 30), result.Now);
         Assert.Equal(new DateTime(2026, 11, 16, 2, 20, 30), result.UtcNow);
         Assert.Equal(new DateTime(2026, 11, 16), result.Today);
@@ -85,7 +85,7 @@ public sealed class DateTimeMemberFunctionalTests
         var query = context.Rows.Where(row => DateTimeOffset.UtcNow > row.Zoned)
             .Select(_ => DateTimeOffset.UtcNow);
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(new DateTimeOffset(2026, 11, 16, 2, 20, 30, TimeSpan.Zero), result);
         var sql = Assert.Single(capture.Sql);
         Assert.DoesNotContain("__oceanbase_internal", sql);
@@ -132,7 +132,7 @@ public sealed class DateTimeMemberFunctionalTests
             row.Zoned.DayOfYear
         });
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(expected.Date, result.Date);
         Assert.Equal(timeOfDay, result.TimeOfDay);
         Assert.Equal(expected.UtcDateTime, result.UtcDateTime);

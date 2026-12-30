@@ -37,7 +37,7 @@ public sealed class ScalarExtremaNumberFunctionalTests
             MinSingle = float.MinNumber(row.Single, 1f),
             MaxDouble = double.MaxNumber(row.Double, 2d)
         });
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         var row = Assert.Single(result);
         Assert.Equal(1.25f, row.MinSingle);

@@ -232,7 +232,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                     abort = true;
                     await Assert.ThrowsAsync<SeedAbort>(async () =>
                     {
-                        if (async) await context.Database.EnsureCreatedAsync();
+                        if (async) await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
                         else context.Database.EnsureCreated();
                     });
                     Assert.Equal(2, calls);

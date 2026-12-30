@@ -110,7 +110,7 @@ public sealed class LiveSequenceKeyTests
                 stage("persist final Int32 keys and reject out-of-range sequence values");
                 await context.AddAsync(new IntRow());
                 await context.AddAsync(new IntRow());
-                await Assert.ThrowsAsync<OverflowException>(async () => await context.AddAsync(new IntRow()));
+                await Assert.ThrowsAsync<OverflowException>(async () => await context.AddAsync(new IntRow(), TestContext.Current.CancellationToken));
                 Assert.Equal(2, await context.SaveChangesAsync());
                 context.ChangeTracker.Clear();
                 Assert.Equal(new[] { int.MaxValue - 1, int.MaxValue }, await context.Set<IntRow>()
@@ -122,7 +122,7 @@ public sealed class LiveSequenceKeyTests
                 // The fixture owns this sequence. A schema change must be observed on the next allocation.
                 var alter = "ALTER SEQUENCE " + sequence + " INCREMENT BY 1";
                 await context.Database.ExecuteSqlRawAsync(alter);
-                await Assert.ThrowsAsync<InvalidOperationException>(async () => await context.AddAsync(new IntRow()));
+                await Assert.ThrowsAsync<InvalidOperationException>(async () => await context.AddAsync(new IntRow(), TestContext.Current.CancellationToken));
             }, sequenceSuffix: "S", createObjects: ApplyModelMigration);
 
     private static async Task ApplyModelMigration(DbContext context)

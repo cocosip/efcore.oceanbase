@@ -32,7 +32,7 @@ public sealed class LazyLoadingTests
         await using var context = Create(mode, capture);
         context.ChangeTracker.QueryTrackingBehavior = tracking;
         var query = context.Set<Parent>().Where(p => p.Id == 1);
-        var parents = async ? await query.ToListAsync() : query.ToList();
+        var parents = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         var parent = Assert.Single(parents);
         Assert.NotEqual(typeof(Parent), parent.GetType());
         Assert.False(context.Entry(parent).Collection(p => p.Children).IsLoaded);
@@ -52,7 +52,7 @@ public sealed class LazyLoadingTests
         context.ChangeTracker.LazyLoadingEnabled = false;
         context.Tenant = 8;
         context.ChangeTracker.Clear();
-        var next = async ? await query.SingleAsync() : query.Single();
+        var next = async ? await query.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Single();
         context.ChangeTracker.LazyLoadingEnabled = true;
         Assert.Single(next.Children);
         AssertLazySql(capture.Items[^1], "LlChildren", "ParentId", 1, 8);
@@ -68,7 +68,7 @@ public sealed class LazyLoadingTests
         await using var context = Create(mode, capture);
         context.ChangeTracker.QueryTrackingBehavior = tracking;
         var query = context.Set<Child>();
-        var child = async ? await query.SingleAsync() : query.Single();
+        var child = async ? await query.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Single();
         Assert.False(context.Entry(child).Reference(c => c.Parent).IsLoaded);
         Assert.Equal("parent", child.Parent!.Name);
         Assert.Contains(child, child.Parent.Children);
@@ -81,7 +81,7 @@ public sealed class LazyLoadingTests
         context.ChangeTracker.LazyLoadingEnabled = false;
         context.ChangeTracker.Clear();
         capture.NullParent = true;
-        var orphan = async ? await query.SingleAsync() : query.Single();
+        var orphan = async ? await query.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Single();
         context.ChangeTracker.LazyLoadingEnabled = true;
         count = capture.Items.Count;
         Assert.Null(orphan.Parent);
@@ -99,7 +99,7 @@ public sealed class LazyLoadingTests
     {
         var capture = new Commands { EmptyChildren = true };
         await using var context = Create(mode, capture);
-        var parent = async ? await context.Set<Parent>().SingleAsync() : context.Set<Parent>().Single();
+        var parent = async ? await context.Set<Parent>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<Parent>().Single();
         context.ChangeTracker.LazyLoadingEnabled = false;
         Assert.Empty(parent.Children);
         Assert.Single(capture.Items);
@@ -124,7 +124,7 @@ public sealed class LazyLoadingTests
             .UseOceanBase("Server=offline;Database=app", mode)
             .EnableServiceProviderCaching(false)
             .ReplaceService<IRelationalConnection, TransactionTests.TestConnection>().AddInterceptors(capture).Options);
-        var parent = async ? await context.Set<InjectedParent>().SingleAsync() : context.Set<InjectedParent>().Single();
+        var parent = async ? await context.Set<InjectedParent>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<InjectedParent>().Single();
         Assert.Equal(typeof(InjectedParent), parent.GetType());
         Assert.Single(capture.Items);
         Assert.Equal(11, Assert.Single(parent.Children).Id);
@@ -146,7 +146,7 @@ public sealed class LazyLoadingTests
         await using var context = new InjectedContext(new DbContextOptionsBuilder<InjectedContext>()
             .UseOceanBase("Server=offline;Database=app", mode).EnableServiceProviderCaching(false)
             .ReplaceService<IRelationalConnection, TransactionTests.TestConnection>().AddInterceptors(capture).Options);
-        var child = async ? await context.Set<InjectedChild>().SingleAsync() : context.Set<InjectedChild>().Single();
+        var child = async ? await context.Set<InjectedChild>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<InjectedChild>().Single();
         Assert.Single(capture.Items);
         Assert.Equal(1, child.Parent!.Id);
         Assert.True(context.Entry(child).Reference(c => c.Parent).IsLoaded);
@@ -157,7 +157,7 @@ public sealed class LazyLoadingTests
 
         context.ChangeTracker.Clear();
         capture.EmptyParents = true;
-        var missing = async ? await context.Set<InjectedChild>().SingleAsync() : context.Set<InjectedChild>().Single();
+        var missing = async ? await context.Set<InjectedChild>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<InjectedChild>().Single();
         Assert.Equal(1, missing.ParentId);
         Assert.Null(missing.Parent);
         Assert.Null(missing.Parent);
@@ -175,7 +175,7 @@ public sealed class LazyLoadingTests
     {
         var capture = new Commands { EmptyParents = true };
         await using var context = Create(mode, capture);
-        var child = async ? await context.Set<Child>().SingleAsync() : context.Set<Child>().Single();
+        var child = async ? await context.Set<Child>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<Child>().Single();
         Assert.Equal(1, child.ParentId);
         Assert.Null(child.Parent);
         Assert.Null(child.Parent);
@@ -195,7 +195,7 @@ public sealed class LazyLoadingTests
         var capture = new Commands();
         await using var context = Create(mode, capture);
         var query = context.Set<Parent>().Include(p => p.Children);
-        var parent = async ? await query.SingleAsync() : query.Single();
+        var parent = async ? await query.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Single();
         Assert.True(context.Entry(parent).Collection(p => p.Children).IsLoaded);
         Assert.Equal(11, Assert.Single(parent.Children).Id);
         Assert.Same(parent, parent.Children.Single().Parent);
@@ -238,7 +238,7 @@ public sealed class LazyLoadingTests
     {
         var capture = new Commands();
         await using var context = Create(mode, capture);
-        var parent = async ? await context.Set<Parent>().SingleAsync() : context.Set<Parent>().Single();
+        var parent = async ? await context.Set<Parent>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<Parent>().Single();
         var failure = new InvalidOperationException("Synthetic lazy query failure.");
         capture.NextFailure = failure;
         Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => parent.Children.Count));
@@ -260,7 +260,7 @@ public sealed class LazyLoadingTests
             .UseOceanBase("Server=offline;Database=app", mode)
             .EnableServiceProviderCaching(false)
             .ReplaceService<IRelationalConnection, TransactionTests.TestConnection>().AddInterceptors(capture).Options);
-        var parent = await context.Set<InjectedParent>().SingleAsync();
+        var parent = await context.Set<InjectedParent>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         using var source = new CancellationTokenSource();
         capture.BeforeAsync = source.Cancel;
         var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => parent.LoadChildrenAsync(source.Token));
@@ -285,10 +285,10 @@ public sealed class LazyLoadingTests
     {
         var capture = new Commands();
         await using var context = Create(mode, capture);
-        if (async) await context.Database.OpenConnectionAsync(); else context.Database.OpenConnection();
+        if (async) await context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.OpenConnection();
         try
         {
-            var parent = async ? await context.Set<Parent>().SingleAsync() : context.Set<Parent>().Single();
+            var parent = async ? await context.Set<Parent>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<Parent>().Single();
             Assert.Single(parent.Children);
             Assert.Equal(ConnectionState.Open, context.Database.GetDbConnection().State);
             Assert.All(capture.Readers, reader => Assert.True(reader.IsClosed));
@@ -309,10 +309,10 @@ public sealed class LazyLoadingTests
     {
         var capture = new Commands();
         await using var context = Create(mode, capture);
-        var parent = async ? await context.Set<Parent>().SingleAsync() : context.Set<Parent>().Single();
+        var parent = async ? await context.Set<Parent>().SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : context.Set<Parent>().Single();
         var child = Assert.Single(parent.Children);
         child.Name = "changed";
-        var affected = async ? await context.SaveChangesAsync() : context.SaveChanges();
+        var affected = async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges();
         Assert.Equal(1, affected);
         Assert.Equal(EntityState.Unchanged, context.Entry(child).State);
         Assert.Null(context.Entry(child).Property(c => c.Revision).OriginalValue);

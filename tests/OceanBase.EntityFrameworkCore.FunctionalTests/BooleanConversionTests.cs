@@ -43,7 +43,7 @@ public sealed class BooleanConversionTests
                 Converted = Convert.ToBoolean(row.Converted)
             });
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.True(result.Numeric);
         Assert.False(result.Nullable);
         Assert.False(result.Converted);

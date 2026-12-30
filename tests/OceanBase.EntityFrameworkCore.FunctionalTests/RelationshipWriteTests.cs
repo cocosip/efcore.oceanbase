@@ -32,7 +32,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 context.Attach(item);
                 Assert.Equal(11, context.Entry(item).Property<int?>("OwnerId").OriginalValue);
                 item.Owner = null;
-                Assert.Equal(1, await Save(context, async));
+                Assert.Equal(1, await Save(context, async, token: TestContext.Current.CancellationToken));
                 var command = Assert.Single(commands.Items);
                 Assert.Equal("UPDATE OptionalItems SET OwnerRef = ? WHERE ItemKey = ? AND Version "
                     + (version is null ? "IS NULL;" : "= ?;"), command.Sql);
@@ -56,7 +56,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var item = new OptionalItem { Id = 21, Owner = owner, Version = 7 };
             context.Attach(item);
             context.Remove(owner);
-            Assert.Equal(2, await Save(context, async));
+            Assert.Equal(2, await Save(context, async, token: TestContext.Current.CancellationToken));
             Assert.Equal(new[] { "UPDATE OptionalItems SET OwnerRef = ? WHERE ItemKey = ? AND Version = ?;",
                 "DELETE FROM Owners WHERE OwnerKey = ?;" }, commands.Items.Select(c => c.Sql));
             Assert.Equal(new object?[] { DBNull.Value, 21, 7 }, commands.Items[0].Inputs);
@@ -94,7 +94,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Equal(EntityState.Modified, context.Entry(item).State);
                 Assert.Equal(revived, context.Entry(item).Property(i => i.Version).IsModified);
                 Assert.Equal(7, context.Entry(item).Property(i => i.Version).OriginalValue);
-                Assert.Equal(1, await Save(context, async));
+                Assert.Equal(1, await Save(context, async, token: TestContext.Current.CancellationToken));
                 var command = Assert.Single(commands.Items);
                 Assert.Equal(revived
                     ? "UPDATE RequiredItems SET OwnerRef = ?, Version = ? WHERE ItemKey = ? AND Version = ?;"
@@ -125,7 +125,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 context.ChangeTracker.DetectChanges();
                 Assert.Equal(timing == CascadeTiming.Immediate ? EntityState.Deleted : EntityState.Modified, context.Entry(item).State);
                 Assert.Empty(commands.Items);
-                Assert.Equal(1, await Save(context, async));
+                Assert.Equal(1, await Save(context, async, token: TestContext.Current.CancellationToken));
                 var command = Assert.Single(commands.Items);
                 Assert.Equal("DELETE FROM RequiredItems WHERE ItemKey = ? AND Version = ?;", command.Sql);
                 Assert.Equal(new object?[] { 31, 7 }, command.Inputs);
@@ -146,13 +146,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var item = new RequiredItem { Id = 31, Owner = owner, Version = 7 };
             context.Attach(item);
             owner.RequiredItems.Clear();
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Save(context, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Save(context, async, token: TestContext.Current.CancellationToken));
             Assert.Empty(commands.Items);
             Assert.Empty(Native(context).Transactions);
             Assert.Equal(0, Native(context).Closes);
             AssertClean(context);
             context.ChangeTracker.CascadeChanges();
-            Assert.Equal(1, await Save(context, async));
+            Assert.Equal(1, await Save(context, async, token: TestContext.Current.CancellationToken));
             var command = Assert.Single(commands.Items);
             Assert.Equal("DELETE FROM RequiredItems WHERE ItemKey = ? AND Version = ?;", command.Sql);
             Assert.Equal(new object?[] { 31, 7 }, command.Inputs);
@@ -168,7 +168,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var commands = new Commands();
                 await using var context = Create(mode, commands);
                 var (owner, old, replacement) = Replace(context);
-                Assert.Equal(2, await Save(context, async, accept));
+                Assert.Equal(2, await Save(context, async, accept, TestContext.Current.CancellationToken));
                 AssertReplacement(commands.Items);
                 Assert.Same(replacement, owner.Exclusive);
                 Assert.Null(old.Owner);
@@ -192,7 +192,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { FailOnWrite = 2 };
             await using var context = Create(mode, commands);
             var (_, old, replacement) = Replace(context);
-            var failure = await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(context, async));
+            var failure = await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(context, async, token: TestContext.Current.CancellationToken));
             Assert.Same(replacement, Assert.Single(failure.Entries).Entity);
             AssertReplacement(commands.Items);
             AssertPending(context, old, replacement);
@@ -202,7 +202,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             AssertClean(context);
             commands.FailOnWrite = null;
             commands.Items.Clear();
-            Assert.Equal(2, await Save(context, async));
+            Assert.Equal(2, await Save(context, async, token: TestContext.Current.CancellationToken));
             AssertReplacement(commands.Items);
             Assert.Equal(EntityState.Detached, context.Entry(old).State);
             Assert.Equal(EntityState.Unchanged, context.Entry(replacement).State);
@@ -227,7 +227,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.True(Assert.Single(Native(context).Transactions).DisposedActive);
             AssertClean(context);
             commands.FailOnWrite = null;
-            Assert.Equal(2, await Save(context, async));
+            Assert.Equal(2, await Save(context, async, token: TestContext.Current.CancellationToken));
             Assert.Equal(EntityState.Detached, context.Entry(old).State);
             Assert.Equal(EntityState.Unchanged, context.Entry(replacement).State);
             AssertClean(context);
@@ -240,9 +240,9 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { FailOnWrite = 2 };
             await using var context = Create(mode, commands);
             var (_, old, replacement) = Replace(context);
-            await using var transaction = async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction();
+            await using var transaction = async ? await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken) : context.Database.BeginTransaction();
             var physical = Assert.IsType<TransactionTests.NativeTransaction>(transaction.GetDbTransaction());
-            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(context, async));
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(context, async, token: TestContext.Current.CancellationToken));
             AssertPending(context, old, replacement);
             Assert.Same(transaction, context.Database.CurrentTransaction);
             Assert.Equal(ConnectionState.Open, Native(context).State);
@@ -252,12 +252,12 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.All(commands.Items, c => Assert.Same(physical, c.Transaction));
             commands.FailOnWrite = null;
             commands.Items.Clear();
-            Assert.Equal(2, await Save(context, async));
+            Assert.Equal(2, await Save(context, async, token: TestContext.Current.CancellationToken));
             AssertReplacement(commands.Items);
             Assert.Same(transaction, context.Database.CurrentTransaction);
             Assert.Equal(0, physical.Commits);
             Assert.Single(Native(context).Transactions);
-            if (async) await transaction.CommitAsync(); else transaction.Commit();
+            if (async) await transaction.CommitAsync(TestContext.Current.CancellationToken); else transaction.Commit();
             Assert.Equal(1, physical.Commits);
             AssertClean(context);
         }

@@ -275,7 +275,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                     {
                         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
                         {
-                            if (async) await rows.Select(row => row.Score).ContainsAsync(needle);
+                            if (async) await rows.Select(row => row.Score).ContainsAsync(needle, cancellationToken: TestContext.Current.CancellationToken);
                             else rows.Select(row => row.Score).Contains(needle);
                         });
                         Assert.Equal("Nullable object must have a value.", error.Message);

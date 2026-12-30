@@ -35,7 +35,7 @@ public sealed class DateTimeTimeOfDayFunctionalTests
         var capture = new Capture(table);
         await using var context = Create(mode, capture);
         var query = context.Rows.Select(row => (TimeSpan?)row.OptionalStamp!.Value.TimeOfDay);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([expected, null], result);
         var sql = Assert.Single(capture.Sql);

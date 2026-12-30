@@ -32,7 +32,7 @@ public sealed class TimeSpanTicksFunctionalTests
         var query = context.Rows
             .Where(row => row.Duration.Ticks != 0)
             .Select(row => (long?)row.Duration.Ticks);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([expected, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -59,7 +59,7 @@ public sealed class TimeSpanTicksFunctionalTests
         var query = context.Rows
             .Where(row => row.Clock.Ticks > TimeSpan.TicksPerHour)
             .Select(row => (long?)row.Clock.Ticks);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([expected, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -86,7 +86,7 @@ public sealed class TimeSpanTicksFunctionalTests
         var query = context.Rows
             .Where(row => row.Stamp.Ticks > TimeSpan.TicksPerDay)
             .Select(row => (long?)row.Stamp.Ticks);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([expected, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -122,7 +122,7 @@ public sealed class TimeSpanTicksFunctionalTests
             .Where(row => row.Zoned.UtcTicks > TimeSpan.TicksPerDay)
             .OrderBy(row => row.Zoned.UtcTicks)
             .Select(row => (long?)row.Zoned.UtcTicks);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([expected, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -158,7 +158,7 @@ public sealed class TimeSpanTicksFunctionalTests
             .Where(row => row.Zoned.TotalOffsetMinutes >= 0)
             .OrderBy(row => row.Zoned.TotalOffsetMinutes)
             .Select(row => (int?)row.Zoned.TotalOffsetMinutes);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([480, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -203,7 +203,7 @@ public sealed class TimeSpanTicksFunctionalTests
             .Where(row => row.Zoned.Offset != TimeSpan.Zero)
             .OrderBy(row => row.Zoned.Offset)
             .Select(row => (TimeSpan?)row.Zoned.Offset);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([positive, negative, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -249,7 +249,7 @@ public sealed class TimeSpanTicksFunctionalTests
             .Where(row => row.Zoned.Ticks != 0)
             .OrderBy(row => row.Zoned.Ticks)
             .Select(row => (long?)row.Zoned.Ticks);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([positive, negative, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -295,7 +295,7 @@ public sealed class TimeSpanTicksFunctionalTests
             .Where(row => row.Zoned.DateTime > new DateTime(2024, 1, 1))
             .OrderBy(row => row.Zoned.DateTime)
             .Select(row => (DateTime?)row.Zoned.DateTime);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([positive, negative, null], result);
         Assert.Equal(DateTimeKind.Unspecified, result[0]!.Value.Kind);

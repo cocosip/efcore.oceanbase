@@ -64,8 +64,12 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
       - name: Run Release tests
         run: >-
-          dotnet test OceanBase.EntityFrameworkCore.slnx -c Release -m:1 -nr:false
-          --logger trx --results-directory artifacts/test-results
+          dotnet test OceanBase.EntityFrameworkCore.slnx -c Release
+          --report-xunit-trx --results-directory artifacts/test-results
+      - name: Run Release specification tests
+        run: |
+          dotnet build tests/OceanBase.EntityFrameworkCore.SpecificationTests/OceanBase.EntityFrameworkCore.SpecificationTests.csproj -c Release
+          dotnet vstest tests/OceanBase.EntityFrameworkCore.SpecificationTests/bin/Release/net9.0/OceanBase.EntityFrameworkCore.SpecificationTests.dll --Logger:trx --ResultsDirectory:artifacts/test-results
       - name: Upload Release test results on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -41,7 +41,7 @@ public sealed class TemporalFractionalMemberFunctionalTests
                 ClockNanoseconds = row.Clock.Nanosecond
             });
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(123, result.StampMilliseconds);
         Assert.Equal(456, result.StampMicroseconds);
         Assert.Equal(700, result.StampNanoseconds);

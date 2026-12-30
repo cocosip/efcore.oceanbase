@@ -74,7 +74,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                     else context.Database.ExecuteSqlRaw(delete);
                     var literal = "INSERT INTO " + table + " (`Id`, `Duration`) VALUES (2, TIME '" + (sign == -1 ? "-" : "")
                         + "838:59:59." + micros.ToString("D6", System.Globalization.CultureInfo.InvariantCulture) + "')";
-                    var error = async ? await Assert.ThrowsAsync<OceanBaseException>(() => context.Database.ExecuteSqlRawAsync(literal))
+                    var error = async ? await Assert.ThrowsAsync<OceanBaseException>(() => context.Database.ExecuteSqlRawAsync(literal, cancellationToken: TestContext.Current.CancellationToken))
                         : Assert.Throws<OceanBaseException>(() => context.Database.ExecuteSqlRaw(literal));
                     Assert.Equal(1525, error.ServerErrorCode);
                     Assert.False(async ? await context.Set<Row>().AnyAsync() : context.Set<Row>().Any());
@@ -96,7 +96,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                 var invalid = new Row { Id = 99, OracleDate = comparand };
                 context.Add(invalid);
                 var writes = observer.ParameterWrites;
-                var rejected = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var rejected = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 Assert.IsType<ArgumentException>(rejected.InnerException);
                 Assert.Same(invalid, Assert.Single(rejected.Entries).Entity);
@@ -109,7 +109,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                 if (async) await context.Database.ExecuteSqlRawAsync(update);
                 else context.Database.ExecuteSqlRaw(update);
                 var days = context.Set<Row>().Select(row => row.Day);
-                var error = async ? await Record.ExceptionAsync(async () => await days.ToArrayAsync())
+                var error = async ? await Record.ExceptionAsync(async () => await days.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken))
                     : Record.Exception(() => days.ToArray());
                 Assert.NotNull(error);
                 Assert.IsType<InvalidCastException>(error.InnerException ?? error);
@@ -215,7 +215,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                 context.Entry(tracked).Property(row => row.FacetedStamp).OriginalValue = stamp;
                 tracked.FacetedStamp = SeedStamp.AddMilliseconds(1);
                 var writes = observer.ParameterWrites;
-                var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+                var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
                 Assert.Same(tracked, Assert.Single(error.Entries).Entity);
                 Assert.Equal(writes + 1, observer.ParameterWrites);
@@ -309,7 +309,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                 {
                     context.Add(row);
                     var writes = observer.ParameterWrites;
-                    var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                    var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                         : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                     Assert.IsAssignableFrom<ArgumentException>(error.InnerException);
                     Assert.Same(row, Assert.Single(error.Entries).Entity);

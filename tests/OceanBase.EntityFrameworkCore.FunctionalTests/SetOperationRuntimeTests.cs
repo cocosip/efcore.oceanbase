@@ -41,7 +41,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 skip = value == 10 ? 1 : 2;
                 take = value == 10 ? 4 : 5;
                 var query = ordered.Skip(skip).Take(take);
-                Assert.Equal(new int?[] { null, 2 }, await Run(query, async));
+                Assert.Equal(new int?[] { null, 2 }, await Run(query, async, TestContext.Current.CancellationToken));
                 var command = commands.Items[^1];
                 AssertOperator(command.Sql, mode, operation);
                 Assert.Contains("s.RowKey < ?", command.Sql);
@@ -53,7 +53,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 AssertClean(context, commands);
             }
             commands.Results = Table([typeof(int)]);
-            Assert.Empty(await Run(ordered.Take(3), async));
+            Assert.Empty(await Run(ordered.Take(3), async, TestContext.Current.CancellationToken));
             AssertClean(context, commands);
         }
 
@@ -67,13 +67,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var left = rows.Where(r => r.Id < 10);
             var right = rows.Where(r => r.Id > 3);
             var names = Set(left.Select(r => r.Name), right.Select(r => r.Name), operation);
-            Assert.Equal(new string?[] { null, "海🌊" }, await Run(names, async));
+            Assert.Equal(new string?[] { null, "海🌊" }, await Run(names, async, TestContext.Current.CancellationToken));
             AssertOperator(commands.Items[^1].Sql, mode, operation);
             Assert.Contains("s.Name", commands.Items[^1].Sql);
             Assert.Contains("s0.Name", commands.Items[^1].Sql);
             commands.Results = Table([typeof(string)], ["Active"], [null], ["Archived"]);
             var kinds = Set(left.Select(r => r.Kind), right.Select(r => r.Kind), operation);
-            Assert.Equal(new Kind?[] { Kind.Active, null, Kind.Archived }, await Run(kinds, async));
+            Assert.Equal(new Kind?[] { Kind.Active, null, Kind.Archived }, await Run(kinds, async, TestContext.Current.CancellationToken));
             AssertOperator(commands.Items[^1].Sql, mode, operation);
             Assert.Contains("s.Kind", commands.Items[^1].Sql);
             Assert.Contains("s0.Kind", commands.Items[^1].Sql);
@@ -97,14 +97,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var rows = context.Set<Row>();
                 var floor = operation == "Except" ? 20 : 3;
                 var query = Set(rows.Where(r => r.Id < 10), rows.Where(r => r.Id > floor), operation).OrderBy(r => r.Id);
-                var result = await Run(query, async);
+                var result = await Run(query, async, TestContext.Current.CancellationToken);
                 Assert.Equal(operation == "Concat" ? new[] { 7, 7, 8 } : [7, 8], result.Select(r => r.Id));
                 Assert.Equal(Kind.Active, result[0].Kind);
                 Assert.Equal("seven", result[0].Name);
                 Assert.Null(result[^1].Name);
                 Assert.Null(result[^1].Value);
                 if (operation == "Concat") Assert.Equal(tracking != QueryTrackingBehavior.NoTracking, ReferenceEquals(result[0], result[1]));
-                var again = await Run(query, async);
+                var again = await Run(query, async, TestContext.Current.CancellationToken);
                 Assert.Equal(tracking == QueryTrackingBehavior.TrackAll, ReferenceEquals(result[0], again[0]));
                 Assert.Equal(tracking == QueryTrackingBehavior.TrackAll ? 2 : 0, context.ChangeTracker.Entries().Count());
                 AssertOperator(commands.Items[0].Sql, mode, operation);
@@ -125,18 +125,18 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             foreach (var operation in new[] { "Union", "Concat", "Intersect", "Except" })
             {
                 var query = Set(rows.Where(r => r.Id < 10).Select(r => r.Value), rows.Where(r => r.Id > 3).Select(r => r.Value), operation);
-                Assert.Equal(3, async ? await query.CountAsync() : query.Count());
+                Assert.Equal(3, async ? await query.CountAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Count());
                 AssertOperator(commands.Items[^1].Sql, mode, operation);
                 Assert.StartsWith("SELECT COUNT(*) FROM (", commands.Items[^1].Sql);
                 commands.Results = Table([typeof(int)], [0]);
-                Assert.Equal(0, async ? await query.CountAsync() : query.Count());
+                Assert.Equal(0, async ? await query.CountAsync(cancellationToken: TestContext.Current.CancellationToken) : query.Count());
                 commands.Results = Table([typeof(int)], [3]);
             }
             var a = rows.Where(r => r.Id == 1).Select(r => r.Value);
             var b = rows.Where(r => r.Id == 2).Select(r => r.Value);
             var c = rows.Where(r => r.Id == 3).Select(r => r.Value);
             commands.Results = Table([typeof(int)], [2]);
-            Assert.Equal(new int?[] { 2 }, await Run(a.Except(b.Except(c)), async));
+            Assert.Equal(new int?[] { 2 }, await Run(a.Except(b.Except(c)), async, TestContext.Current.CancellationToken));
             var difference = mode == OceanBaseCompatibilityMode.Oracle ? "MINUS" : "EXCEPT";
             Assert.Contains(difference + " ( SELECT", commands.Items[^1].Sql);
             Assert.Equal(2, Regex.Matches(commands.Items[^1].Sql, @"\b" + difference + @"\b").Count);
@@ -161,7 +161,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 if (async) Assert.Equal(source.Token, Assert.Single(commands.Items).Token);
                 AssertClean(context, commands);
                 commands.Failure = null;
-                Assert.Equal(new int?[] { 2 }, await Run(query, async));
+                Assert.Equal(new int?[] { 2 }, await Run(query, async, TestContext.Current.CancellationToken));
                 AssertOperator(commands.Items[^1].Sql, mode, "Except");
                 AssertClean(context, commands);
             }
@@ -177,7 +177,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var rows = context.Set<LobRow>().Select(r => r.Text);
             foreach (var operation in new[] { "Union", "Concat", "Intersect", "Except" })
             {
-                var error = await Assert.ThrowsAsync<NotSupportedException>(() => Run(Set(rows, rows, operation), async));
+                var error = await Assert.ThrowsAsync<NotSupportedException>(() => Run(Set(rows, rows, operation), async, TestContext.Current.CancellationToken));
                 Assert.Contains("LOB", error.Message);
                 Assert.Empty(commands.Items);
                 Assert.Equal(0, Native(context).Closes);
@@ -193,7 +193,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             var rows = context.Set<Row>().Select(r => r.Name);
             foreach (var query in new[] { rows.Union(rows, StringComparer.OrdinalIgnoreCase), rows.Intersect(rows, StringComparer.OrdinalIgnoreCase), rows.Except(rows, StringComparer.OrdinalIgnoreCase) })
-                await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
             Assert.Empty(commands.Items);
             Assert.Equal(0, Native(context).Closes);
             AssertClean(context, commands);

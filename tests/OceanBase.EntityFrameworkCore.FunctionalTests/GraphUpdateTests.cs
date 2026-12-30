@@ -31,7 +31,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.AddRange(leaf, child, parent);
             Assert.True(context.Entry(parent).Property(p => p.Id).IsTemporary);
             Assert.True(context.Entry(child).Property(c => c.Id).IsTemporary);
-            Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(101, parent.Id);
             Assert.Equal(201, child.Id);
             Assert.Equal(101, child.ParentId);
@@ -66,7 +66,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
 
             capture.Items.Clear();
             context.Remove(parent);
-            Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(new[] { "DELETE FROM Leaves WHERE Id = ?;", "DELETE FROM Children WHERE Id = ?;", "DELETE FROM Parents WHERE Id = ?;" },
                 capture.Items.Select(command => command.Template));
             Assert.Equal(new object?[] { 301, 201, 101 }, capture.Items.SelectMany(command => command.InputsInSqlOrder()));
@@ -93,7 +93,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                         row.Name = "after";
                         row.Version = 9;
                     }
-                    Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                    Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
                     var command = Assert.Single(capture.Items);
                     var predicate = "WHERE Id = ? AND TenantId = ? AND Version " + (original is null ? "IS NULL" : "= ?") + ";";
                     Assert.Equal(delete ? "DELETE FROM VersionedRows " + predicate
@@ -120,7 +120,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var row = new Versioned { TenantId = 2, Id = 17, Name = "same", Version = 7 };
             context.Attach(row);
             row.Version = null;
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
             var command = Assert.Single(capture.Items);
             Assert.Equal("UPDATE VersionedRows SET Version = ? WHERE Id = ? AND TenantId = ? AND Version = ?;", command.Template);
             Assert.Equal(new object?[] { DBNull.Value, 17, 2, 7 }, command.InputsInSqlOrder());
@@ -142,7 +142,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 context.Attach(row);
                 if (delete) context.Remove(row);
                 else row.Name = "after";
-                var failure = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+                var failure = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
                 Assert.Same(row, Assert.Single(failure.Entries).Entity);
                 Assert.Null(failure.InnerException);
@@ -178,7 +178,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 await using var context = CreateContext(mode, capture);
                 var parent = new Parent { Name = "parent" };
                 context.Add(parent);
-                var failure = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var failure = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 Assert.Same(error, failure.InnerException);
                 Assert.Equal(code, ((OceanBaseException)failure.InnerException!).ServerErrorCode);

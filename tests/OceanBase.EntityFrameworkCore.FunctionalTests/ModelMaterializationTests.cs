@@ -87,7 +87,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Parent>().Include(p => p.Children).ThenInclude(c => c.Detail)
                 .OrderBy(p => p.TenantId).ThenBy(p => p.Id);
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(3, result.Count);
             Assert.Equal(new[] { "first", "empty", "other-tenant" }, result.Select(p => p.Name));
             var first = result[0];
@@ -128,7 +128,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, capture);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Child>().Include(c => c.Parent).OrderBy(c => c.Id);
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, result.Count);
             Assert.Equal(new[] { "one", "two" }, result.Select(c => c.Name));
             Assert.All(result, child =>
@@ -169,7 +169,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, capture);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<OptionalLink>().Include(l => l.Parent).OrderBy(l => l.Id);
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, result.Count);
             Assert.Equal(7, result[0].ParentId);
             Assert.Equal("parent", result[0].Parent!.Name);
@@ -203,7 +203,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = CreateContext(mode, capture);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Profile>().OrderBy(p => p.Id);
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, result.Count);
             Assert.Equal("Paris", result[0].Address!.City);
             Assert.Equal(new[] { 1, 2 }, result[0].Labels.Select(l => l.Id));
@@ -286,7 +286,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 await using var context = CreateContext(mode, capture);
                 var query = context.Set<Parent>().Select(parent => parent.Name).Distinct()
                     .OrderBy(name => name).Skip(1).Take(2);
-                var result = async ? await query.ToListAsync() : query.ToList();
+                var result = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
 
                 Assert.Equal(expected, result);
                 Assert.Contains("DISTINCT", capture.Sql!, StringComparison.OrdinalIgnoreCase);
@@ -310,7 +310,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var offsetCapture = new ReaderCapture { Results = Table([typeof(string)], [new object?[] { "delta" }]) };
             await using var offsetContext = CreateContext(mode, offsetCapture);
             var offsetQuery = offsetContext.Set<Parent>().Select(parent => parent.Name).OrderBy(name => name).Skip(3);
-            var offsetResult = async ? await offsetQuery.ToListAsync() : offsetQuery.ToList();
+            var offsetResult = async ? await offsetQuery.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : offsetQuery.ToList();
             Assert.Equal(new[] { "delta" }, offsetResult);
             if (mode == OceanBaseCompatibilityMode.MySql)
                 Assert.Contains("LIMIT 18446744073709551615 OFFSET ?", offsetCapture.Sql!, StringComparison.OrdinalIgnoreCase);
@@ -339,7 +339,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 {
                     context.TenantId = tenant;
                     name = "tenant-" + tenant + "' ? @tenant";
-                    var result = async ? await query.ToListAsync() : query.ToList();
+                    var result = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
                     Assert.Equal(new[] { 7 }, result);
                     var hasTenant = disabled == "none";
                     Assert.Equal(hasTenant ? new object?[] { tenant, name } : [name], capture.Values);

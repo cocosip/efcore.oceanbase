@@ -32,7 +32,7 @@ public sealed class DateOnlyDayNumberFunctionalTests
         var query = context.Rows
             .Where(row => row.Date.DayNumber > 700000)
             .Select(row => (int?)row.Date.DayNumber);
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
 
         Assert.Equal([738944, null], result);
         var sql = Assert.Single(capture.Sql);
@@ -57,7 +57,7 @@ public sealed class DateOnlyDayNumberFunctionalTests
         var query = context.Rows.Where(row => row.Date.AddDays(3) > new DateOnly(2024, 1, 1))
             .Select(row => row.Date.AddDays(3));
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(new DateOnly(2024, 3, 3), result);
         var sql = Assert.Single(capture.Sql);
         Assert.DoesNotContain("__oceanbase_internal", sql);
@@ -79,7 +79,7 @@ public sealed class DateOnlyDayNumberFunctionalTests
         var query = context.Rows.Where(row => row.Date.AddMonths(1) > new DateOnly(2024, 1, 1))
             .Select(row => row.Date.AddMonths(1));
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(new DateOnly(2024, 3, 29), result);
         var sql = Assert.Single(capture.Sql);
         Assert.DoesNotContain("__oceanbase_internal", sql);
@@ -101,7 +101,7 @@ public sealed class DateOnlyDayNumberFunctionalTests
         var query = context.Rows.Where(row => row.Date.AddYears(1) > new DateOnly(2024, 1, 1))
             .Select(row => row.Date.AddYears(1));
 
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Equal(new DateOnly(2025, 2, 28), result);
         var sql = Assert.Single(capture.Sql);
         Assert.DoesNotContain("__oceanbase_internal", sql);
@@ -135,7 +135,7 @@ public sealed class DateOnlyDayNumberFunctionalTests
                 .OrderBy(row => row.OptionalDate!.Value.AddMonths(amount))
                 .Select(row => (DateOnly?)row.OptionalDate!.Value.AddMonths(amount));
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal([new DateOnly(2024, 2, 28), null], result);
         Assert.NotEmpty(Assert.Single(capture.Parameters));
         Assert.All(capture.Parameters[0], value => Assert.Equal(2, Assert.IsType<int>(value)));
@@ -143,7 +143,7 @@ public sealed class DateOnlyDayNumberFunctionalTests
         table.Rows.Clear();
         table.Rows.Add(new DateTime(2023, 12, 31));
         table.Rows.Add(DBNull.Value);
-        var rebound = async ? await query.ToListAsync() : query.ToList();
+        var rebound = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal([new DateOnly(2023, 12, 31), null], rebound);
         Assert.All(capture.Parameters[1], value => Assert.Equal(-1, Assert.IsType<int>(value)));
         Assert.Equal(capture.Sql[0], capture.Sql[1]);

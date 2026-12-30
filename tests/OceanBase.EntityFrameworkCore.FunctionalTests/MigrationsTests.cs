@@ -63,7 +63,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture();
             await using var context = Create(mode, capture);
-            if (async) await context.Database.MigrateAsync(); else context.Database.Migrate();
+            if (async) await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.Migrate();
             Assert.Equal(new[] { Initial, Expand }, capture.Applied.OrderBy(id => id));
             Assert.False(capture.LockHeld);
             Assert.Contains(capture.Commands, c => c.Sql.StartsWith("CREATE TABLE", StringComparison.Ordinal) && c.Sql.Contains("Rows", StringComparison.Ordinal));
@@ -73,13 +73,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     && !c.Sql.StartsWith("DECLARE", StringComparison.Ordinal)),
                     c => Assert.False(c.Sql.TrimEnd().EndsWith(';'), c.Sql));
             var count = capture.Commands.Count;
-            if (async) await context.Database.MigrateAsync(); else context.Database.Migrate();
+            if (async) await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.Migrate();
             Assert.DoesNotContain(capture.Commands.Skip(count), c => c.Sql.Contains("ALTER TABLE", StringComparison.Ordinal));
             if (mode == OceanBaseCompatibilityMode.Oracle)
                 Assert.DoesNotContain(capture.Commands.Skip(count), c => c.Sql.Contains("CREATE TABLE", StringComparison.Ordinal)
                     && c.Sql.Contains("__EFMigrationsHistoryLock", StringComparison.Ordinal));
             var migrator = context.GetService<IMigrator>();
-            if (async) await migrator.MigrateAsync(Migration.InitialDatabase); else migrator.Migrate(Migration.InitialDatabase);
+            if (async) await migrator.MigrateAsync(Migration.InitialDatabase, TestContext.Current.CancellationToken); else migrator.Migrate(Migration.InitialDatabase);
             Assert.Empty(capture.Applied);
             Assert.False(capture.LockHeld);
             Assert.Null(context.Database.CurrentTransaction);
@@ -111,7 +111,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             {
                 var capture = new Capture { Scope = boundary == "wrong-scope" ? "other" : "offline", LockHeld = boundary == "busy" };
                 await using var context = Create(mode, capture, optIn: boundary != "no-opt-in");
-                if (async) await Assert.ThrowsAnyAsync<Exception>(() => context.Database.MigrateAsync());
+                if (async) await Assert.ThrowsAnyAsync<Exception>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
                 else Assert.ThrowsAny<Exception>(() => context.Database.Migrate());
                 Assert.DoesNotContain(capture.Commands, c => c.Sql.Contains("CREATE TABLE", StringComparison.Ordinal) && c.Sql.Contains("Rows", StringComparison.Ordinal));
                 Assert.Empty(capture.Applied);
@@ -125,13 +125,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture();
             await using var context = Create(mode, capture);
-            if (async) await context.Database.OpenConnectionAsync(); else context.Database.OpenConnection();
-            if (async) await context.Database.MigrateAsync(); else context.Database.Migrate();
+            if (async) await context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.OpenConnection();
+            if (async) await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.Migrate();
             Assert.Equal(ConnectionState.Open, context.Database.GetDbConnection().State);
             capture.Commands.Clear();
             using (var transaction = new System.Transactions.TransactionScope(System.Transactions.TransactionScopeAsyncFlowOption.Enabled))
             {
-                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.MigrateAsync());
+                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
                 else Assert.Throws<NotSupportedException>(() => context.Database.Migrate());
             }
             Assert.Empty(capture.Commands);
@@ -145,8 +145,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var capture = new Capture();
             await using (var context = Create(mode, capture))
             {
-                await using var transaction = await context.Database.BeginTransactionAsync();
-                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.MigrateAsync());
+                await using var transaction = await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
+                if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
                 else Assert.Throws<NotSupportedException>(() => context.Database.Migrate());
                 Assert.Same(transaction, context.Database.CurrentTransaction);
                 Assert.Empty(capture.Commands);
@@ -157,7 +157,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 else builder.UseAsyncSeeding((_, _, _) => Task.CompletedTask);
             }))
             {
-                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.MigrateAsync());
+                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
                 else Assert.Throws<InvalidOperationException>(() => context.Database.Migrate());
                 Assert.Empty(capture.Commands);
             }
@@ -192,7 +192,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     ReleaseFailure = bootstrap ? null : cleanup
                 };
                 await using var context = Create(mode, capture);
-                var actual = async ? await Assert.ThrowsAnyAsync<Exception>(() => context.Database.MigrateAsync())
+                var actual = async ? await Assert.ThrowsAnyAsync<Exception>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken))
                     : Assert.ThrowsAny<Exception>(() => context.Database.Migrate());
                 Assert.Same(error, actual);
                 Assert.Equal(!bootstrap, capture.LockHeld);
@@ -208,7 +208,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var error = new InvalidOperationException("claim committed but response lost");
             var capture = new Capture { ClaimFailure = error };
             await using var context = Create(mode, capture);
-            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.MigrateAsync())
+            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken))
                 : Assert.Throws<InvalidOperationException>(() => context.Database.Migrate());
             Assert.Same(error, actual);
             Assert.False(capture.LockHeld);
@@ -222,7 +222,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var capture = new Capture();
             await using var context = Create(mode, capture, configure: builder => builder
                 .ReplaceService<IExecutionStrategyFactory, RetryingFactory>());
-            if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.MigrateAsync());
+            if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken));
             else Assert.Throws<NotSupportedException>(() => context.Database.Migrate());
             Assert.Empty(capture.Commands);
         }
@@ -247,10 +247,10 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 else builder.UseSeeding(Seed);
             });
             for (var i = 0; i < 2; i++)
-                if (async) await context.Database.MigrateAsync(); else context.Database.Migrate();
+                if (async) await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.Migrate();
             Assert.Equal(new[] { true, false }, changes);
             fail = true;
-            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.MigrateAsync())
+            var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken))
                 : Assert.Throws<InvalidOperationException>(() => context.Database.Migrate());
             Assert.Same(error, actual);
             Assert.Equal(new[] { Initial, Expand }, capture.Applied.OrderBy(id => id));

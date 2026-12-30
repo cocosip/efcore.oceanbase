@@ -64,7 +64,7 @@ namespace OceanBase.EntityFrameworkCore.UnitTests
             var parseOptions = CSharpParseOptions.Default.WithFeatures(
                 [new KeyValuePair<string, string>("InterceptorsPreviewNamespaces", "Microsoft.EntityFrameworkCore.GeneratedInterceptors")]);
             var compilation = CSharpCompilation.Create("Precompiled_" + Guid.NewGuid().ToString("N"),
-                [CSharpSyntaxTree.ParseText(source, parseOptions, path: "QueryCalls.cs")], references,
+                [CSharpSyntaxTree.ParseText(source, parseOptions, path: "QueryCalls.cs", cancellationToken: TestContext.Current.CancellationToken)], references,
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
             var original = Emit(compilation);
             using var services = (ServiceProvider)new DesignTimeServicesBuilder(typeof(Context).Assembly,
@@ -72,8 +72,7 @@ namespace OceanBase.EntityFrameworkCore.UnitTests
             using var workspace = new AdhocWorkspace();
             var errors = new List<PrecompiledQueryCodeGenerator.QueryPrecompilationError>();
             var generated = services.GetRequiredService<IPrecompiledQueryCodeGeneratorSelector>().Select("C#")
-                .GeneratePrecompiledQueries(compilation, SyntaxGenerator.GetGenerator(workspace, LanguageNames.CSharp),
-                    context, new Dictionary<MemberInfo, QualifiedName>(), errors, new HashSet<string>(), original, "", default).ToArray();
+                .GeneratePrecompiledQueries(compilation, SyntaxGenerator.GetGenerator(workspace, LanguageNames.CSharp), context, new Dictionary<MemberInfo, QualifiedName>(), errors, new HashSet<string>(), original, "", TestContext.Current.CancellationToken).ToArray();
             Assert.True(errors.Count == 0, string.Join("\n", errors.Select(error => error.Exception.ToString())));
             Assert.NotEmpty(generated);
             var assembly = Emit(compilation.WithAssemblyName("Generated_" + Guid.NewGuid().ToString("N"))
