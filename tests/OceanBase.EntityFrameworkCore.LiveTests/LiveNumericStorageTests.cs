@@ -211,7 +211,7 @@ public sealed class LiveNumericStorageTests
             {
                 context.Add(row);
                 var writes = observer.ParameterWrites;
-                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 Assert.IsAssignableFrom<ArgumentException>(error.InnerException);
                 Assert.Same(row, Assert.Single(error.Entries).Entity);

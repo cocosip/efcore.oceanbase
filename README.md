@@ -114,7 +114,12 @@ Requires the .NET 10 SDK on this `efcore/10.0` branch for the `net10.0` provider
 ```shell
 dotnet build OceanBase.EntityFrameworkCore.slnx -c Release
 dotnet test OceanBase.EntityFrameworkCore.slnx -c Release
+dotnet vstest tests/OceanBase.EntityFrameworkCore.SpecificationTests/bin/Release/net10.0/OceanBase.EntityFrameworkCore.SpecificationTests.dll
 ```
+
+The solution run uses xUnit v3 on Microsoft.Testing.Platform. The EF Core specification suite stays on
+xUnit v2 because the specification-test package is compiled against it, so it runs separately through
+`dotnet vstest`.
 
 The default solution run excludes live database tests. They are opt-in and read connection strings from
 the `OceanBase.EntityFrameworkCore.LiveTests` User Secrets store

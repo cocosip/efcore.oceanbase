@@ -35,7 +35,7 @@ public sealed class ExecutionStrategyRuntimeTests
         var values = new List<int>();
         if (async)
         {
-            await using var reader = query.AsAsyncEnumerable().GetAsyncEnumerator();
+            await using var reader = query.AsAsyncEnumerable().GetAsyncEnumerator(TestContext.Current.CancellationToken);
             Assert.True(await reader.MoveNextAsync());
             values.Add(reader.Current);
             Assert.Equal(2, capture.QueryAttempts);
@@ -65,13 +65,13 @@ public sealed class ExecutionStrategyRuntimeTests
         var capture = new Commands { ReadFailure = error };
         await using var context = Create(mode, capture);
         var query = context.Set<Principal>().Select(p => p.Id);
-        Assert.Same(error, async ? await Assert.ThrowsAsync<OceanBaseException>(() => query.ToArrayAsync())
+        Assert.Same(error, async ? await Assert.ThrowsAsync<OceanBaseException>(() => query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken))
             : Assert.Throws<OceanBaseException>(() => query.ToArray()));
         Assert.Equal(1, capture.QueryAttempts);
         Assert.True(capture.Readers[0].Disposed);
         Assert.Equal(ConnectionState.Closed, Native(context).State);
         capture.ReadFailure = null;
-        Assert.Equal(new[] { 101, 102 }, async ? await query.ToArrayAsync() : query.ToArray());
+        Assert.Equal(new[] { 101, 102 }, async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
         Assert.Equal(2, capture.QueryAttempts);
     }
 
@@ -86,7 +86,7 @@ public sealed class ExecutionStrategyRuntimeTests
             var capture = new Commands { ReadFailure = failRead ? primary : null, ReaderDisposeFailure = cleanup };
             await using var context = Create(mode, capture);
             var query = context.Set<Principal>().Select(p => p.Id);
-            var actual = async ? await Assert.ThrowsAsync<OceanBaseException>(() => query.ToArrayAsync())
+            var actual = async ? await Assert.ThrowsAsync<OceanBaseException>(() => query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken))
                 : Assert.Throws<OceanBaseException>(() => query.ToArray());
             Assert.Same(failRead ? primary : cleanup, actual);
             if (failRead) Assert.Same(cleanup, actual.Data["OceanBase.ReaderCleanupError"]);
@@ -103,7 +103,7 @@ public sealed class ExecutionStrategyRuntimeTests
         var capture = new Commands { ReadFailure = error, PersistentReadFailure = true };
         await using var context = Create(mode, capture);
         var query = context.Set<Principal>().Select(p => p.Id);
-        var actual = async ? await Assert.ThrowsAsync<RetryLimitExceededException>(() => query.ToArrayAsync())
+        var actual = async ? await Assert.ThrowsAsync<RetryLimitExceededException>(() => query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken))
             : Assert.Throws<RetryLimitExceededException>(() => query.ToArray());
         Assert.Same(error, actual.InnerException);
         Assert.Equal(3, capture.QueryAttempts);
@@ -146,7 +146,7 @@ public sealed class ExecutionStrategyRuntimeTests
         var principal = new Principal { Name = "new", Details = [new Detail { Id = 7, Value = "child" }] };
         context.Add(principal);
         Assert.True(context.Entry(principal).Property(p => p.Id).IsTemporary);
-        Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(201, principal.Id);
         Assert.Equal(201, principal.Details.Single().PrincipalId);
         Assert.All(context.ChangeTracker.Entries(), e => Assert.Equal(EntityState.Unchanged, e.State));
@@ -174,7 +174,7 @@ public sealed class ExecutionStrategyRuntimeTests
         Native(context).WriteFailure = Transient(mode);
         context.AddRange(new Detail { Id = 7, PrincipalId = 41, Value = "first" },
             new Detail { Id = 8, PrincipalId = 41, Value = "second" });
-        Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         var inserts = capture.Items.Where(command => command.Sql.StartsWith("INSERT", StringComparison.Ordinal)).ToArray();
         Assert.Equal(4, inserts.Length);
         for (var index = 0; index < 2; index++)
@@ -206,7 +206,7 @@ public sealed class ExecutionStrategyRuntimeTests
             if (phase == "dispose") native.TransactionDisposeFailure = cleanup;
             var principal = new Principal { Name = "new", Details = [new Detail { Id = 7 }] };
             context.Add(principal);
-            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.Same(primary, error.InnerException);
             Assert.Same(principal.Details.Single(), Assert.Single(error.Entries).Entity);
@@ -317,8 +317,8 @@ public sealed class ExecutionStrategyRuntimeTests
             .UseOceanBase("Server=offline;Database=app", mode)
             .ReplaceService<IRelationalConnection, TransactionTests.TestConnection>()
             .EnableServiceProviderCaching(false).AddInterceptors(rollback).Options);
-        var transaction = async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction();
-        if (async) await Assert.ThrowsAsync<OceanBaseException>(() => transaction.RollbackAsync());
+        var transaction = async ? await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken) : context.Database.BeginTransaction();
+        if (async) await Assert.ThrowsAsync<OceanBaseException>(() => transaction.RollbackAsync(TestContext.Current.CancellationToken));
         else Assert.Throws<OceanBaseException>(transaction.Rollback);
         if (async) await transaction.DisposeAsync(); else transaction.Dispose();
         Assert.Null(context.Database.CurrentTransaction);
@@ -331,16 +331,16 @@ public sealed class ExecutionStrategyRuntimeTests
     {
         var capture = new Commands();
         await using var context = Create(mode, capture);
-        await using var transaction = async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction();
+        await using var transaction = async ? await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken) : context.Database.BeginTransaction();
         var query = context.Set<Principal>().Select(p => p.Id);
-        if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToArrayAsync());
+        if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken));
         else Assert.Throws<InvalidOperationException>(() => query.ToArray());
         context.Add(new Principal { Name = "new" });
-        if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.SaveChangesAsync());
+        if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
         else Assert.Throws<InvalidOperationException>(() => context.SaveChanges());
         Assert.Empty(capture.Items);
         Assert.Same(transaction, context.Database.CurrentTransaction);
-        if (async) await transaction.RollbackAsync(); else transaction.Rollback();
+        if (async) await transaction.RollbackAsync(TestContext.Current.CancellationToken); else transaction.Rollback();
     }
 
     [Theory]
@@ -353,9 +353,8 @@ public sealed class ExecutionStrategyRuntimeTests
             await using var context = Create(mode, capture);
             var query = context.Set<Principal>().Where(p => p.Id > 7);
             var name = "changed";
-            var count = delete ? async ? await query.ExecuteDeleteAsync() : query.ExecuteDelete()
-                : async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Name, name))
-                    : query.ExecuteUpdate(setters => setters.SetProperty(p => p.Name, name));
+            var count = delete ? async ? await query.ExecuteDeleteAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ExecuteDelete()
+                : async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Name, name), cancellationToken: TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(p => p.Name, name));
             Assert.Equal(1, count);
             Assert.Equal(2, capture.Items.Count);
             Assert.Equal(capture.Items[0].Sql, capture.Items[1].Sql);
@@ -377,8 +376,7 @@ public sealed class ExecutionStrategyRuntimeTests
             .UseOceanBase("Server=offline;Database=app", mode, options => options.EnableRetryOnFailure(2, TimeSpan.Zero))
             .EnableServiceProviderCaching(false).AddInterceptors(close, write).Options);
         var query = context.Set<Principal>().Where(p => p.Id == 7);
-        Assert.Same(error, async ? await Assert.ThrowsAsync<OceanBaseException>(() => query.ExecuteUpdateAsync(
-                setters => setters.SetProperty(p => p.Id, p => p.Id + 1)))
+        Assert.Same(error, async ? await Assert.ThrowsAsync<OceanBaseException>(() => query.ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Id, p => p.Id + 1), cancellationToken: TestContext.Current.CancellationToken))
             : Assert.Throws<OceanBaseException>(() => query.ExecuteUpdate(setters => setters.SetProperty(p => p.Id, p => p.Id + 1))));
         Assert.Equal(1, write.Executions);
         Assert.Equal(1, close.Failures);

@@ -97,7 +97,7 @@ public sealed class ModelDataTests
         try
         {
             var creator = context.GetService<IRelationalDatabaseCreator>();
-            if (async) await creator.CreateTablesAsync(); else creator.CreateTables();
+            if (async) await creator.CreateTablesAsync(TestContext.Current.CancellationToken); else creator.CreateTables();
             Assert.Equal(2, capture.Items.Count(item => item.Sql.StartsWith("INSERT", StringComparison.Ordinal)));
             Assert.True(Assert.Single(capture.Transactions).Committed);
             Assert.Equal(ConnectionState.Open, context.Database.GetDbConnection().State);
@@ -149,7 +149,7 @@ public sealed class ModelDataTests
     {
         var capture = new Commands();
         await using var context = Create(mode, capture, crossScope: true);
-        if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync());
+        if (async) await Assert.ThrowsAsync<NotSupportedException>(() => context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken));
         else Assert.Throws<NotSupportedException>(() => context.Database.EnsureCreated());
         Assert.Empty(capture.Items);
         Assert.Empty(capture.Transactions);
@@ -168,12 +168,12 @@ public sealed class ModelDataTests
             DisposeFailure = new InvalidOperationException("Dispose failed.")
         };
         await using var context = Create(mode, capture);
-        if (async) await context.Database.OpenConnectionAsync(); else context.Database.OpenConnection();
+        if (async) await context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.OpenConnection();
         try
         {
             var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                if (async) await context.Database.EnsureCreatedAsync(); else context.Database.EnsureCreated();
+                if (async) await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken); else context.Database.EnsureCreated();
             });
             Assert.Same(failure, error);
             Assert.Null(context.Database.CurrentTransaction);

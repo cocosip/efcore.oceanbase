@@ -35,7 +35,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, commands);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Row>().FromSqlRaw(Raw);
-            var result = await Run(query, async);
+            var result = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 7, 7, 8 }, result.Select(r => r.Id));
             Assert.Equal(Kind.Active, result[0].Kind);
             Assert.Equal("海🌊", result[0].Name);
@@ -44,7 +44,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Null(result[^1].Name);
             Assert.Null(result[^1].Value);
             Assert.Equal(tracking != QueryTrackingBehavior.NoTracking, ReferenceEquals(result[0], result[1]));
-            var again = await Run(query, async);
+            var again = await Run(query, async, TestContext.Current.CancellationToken);
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll, ReferenceEquals(result[0], again[0]));
             Assert.Equal(tracking == QueryTrackingBehavior.TrackAll ? 2 : 0, context.ChangeTracker.Entries().Count());
             Assert.All(commands.Items, item => { Assert.Equal(Raw, item.Sql); Assert.Empty(item.Inputs); });
@@ -66,7 +66,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                         ? context.Set<Row>().FromSqlRaw(Raw + " WHERE DisplayName = {0}", input!)
                         : context.Set<Row>().FromSqlInterpolated($"SELECT Maybe, RowKey, State, DisplayName FROM RawRows WHERE DisplayName = {input}");
                     var query = source.Where(r => r.Id > floor).OrderBy(r => r.Id).Skip(1).Take(4).Select(r => r.Value);
-                    Assert.Equal(new int?[] { null, 2 }, await Run(query, async));
+                    Assert.Equal(new int?[] { null, 2 }, await Run(query, async, TestContext.Current.CancellationToken));
                     var command = commands.Items[^1];
                     var projection = Regex.Match(command.Sql, @"^SELECT (\w+)\.Maybe FROM \(");
                     Assert.True(projection.Success, command.Sql);
@@ -97,12 +97,12 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var commands = new Commands { Results = missing };
                 await using var context = Create(mode, commands);
                 var query = context.Set<Row>().FromSqlRaw(Raw).AsNoTracking();
-                var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+                var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
                 Assert.Contains("State", error.Message);
                 Assert.Empty(context.ChangeTracker.Entries());
                 AssertClean(context, commands);
                 commands.Results = EntityTable();
-                Assert.Equal(new[] { 7, 8 }, (await Run(query, async)).Select(r => r.Id));
+                Assert.Equal(new[] { 7, 8 }, (await Run(query, async, TestContext.Current.CancellationToken)).Select(r => r.Id));
                 AssertClean(context, commands);
             }
         }
@@ -120,13 +120,13 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var commands = new Commands { Results = table };
                 await using var context = Create(mode, commands);
                 var query = context.Set<Row>().FromSqlRaw(Raw).AsNoTracking();
-                var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+                var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
                 Assert.Contains(nullKey ? "Id" : "Kind", error.Message);
                 Assert.NotNull(error.InnerException);
                 Assert.Empty(context.ChangeTracker.Entries());
                 AssertClean(context, commands);
                 commands.Results = EntityTable();
-                Assert.Equal(2, (await Run(query, async)).Count);
+                Assert.Equal(2, (await Run(query, async, TestContext.Current.CancellationToken)).Count);
                 AssertClean(context, commands);
             }
         }
@@ -139,11 +139,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var commands = new Commands { Results = EntityTable() };
             await using var context = Create(mode, commands);
             var query = context.Set<Row>().FromSqlRaw("DELETE FROM RawRows").Where(r => r.Id > 0);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Run(query, async, TestContext.Current.CancellationToken));
             Assert.Empty(commands.Items);
             Assert.Equal(0, commands.Opens);
             AssertClean(context, commands);
-            Assert.Equal(2, (await Run(context.Set<Row>().FromSqlRaw(Raw).AsNoTracking(), async)).Count);
+            Assert.Equal(2, (await Run(context.Set<Row>().FromSqlRaw(Raw).AsNoTracking(), async, TestContext.Current.CancellationToken)).Count);
             AssertClean(context, commands);
         }
 
@@ -159,15 +159,15 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 ? Raw + " WHERE RowKey > @named OR Maybe = @named"
                 : Raw + " WHERE RowKey > :named OR Maybe = :named";
             var query = context.Set<Row>().FromSqlRaw(sql, parameter).AsNoTracking();
-            Assert.Equal(2, (await Run(query, async)).Count);
+            Assert.Equal(2, (await Run(query, async, TestContext.Current.CancellationToken)).Count);
             Assert.Equal(new object?[] { 3, 3 }, Assert.Single(commands.Items).Inputs);
             parameter.Value = 7;
-            Assert.Equal(2, (await Run(query, async)).Count);
+            Assert.Equal(2, (await Run(query, async, TestContext.Current.CancellationToken)).Count);
             Assert.Equal(new object?[] { 7, 7 }, commands.Items[^1].Inputs);
             Assert.Equal("named", parameter.ParameterName);
             Assert.Equal(7, parameter.Value);
             AssertClean(context, commands);
-            Assert.Equal(2, (await Run(context.Set<Row>().FromSqlRaw(Raw).AsNoTracking(), async)).Count);
+            Assert.Equal(2, (await Run(context.Set<Row>().FromSqlRaw(Raw).AsNoTracking(), async, TestContext.Current.CancellationToken)).Count);
             AssertClean(context, commands);
         }
 
@@ -188,7 +188,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 Assert.Equal(cancel, source.IsCancellationRequested);
                 AssertClean(context, commands);
                 commands.Failure = null;
-                Assert.Equal(2, (await Run(query, async)).Count);
+                Assert.Equal(2, (await Run(query, async, TestContext.Current.CancellationToken)).Count);
                 AssertClean(context, commands);
             }
         }

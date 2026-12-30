@@ -72,7 +72,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var native = Native(context);
             native.Open();
             using var physical = new NativeTransaction(native, IsolationLevel.ReadCommitted);
-            var transaction = async ? await context.Database.UseTransactionAsync(physical) : context.Database.UseTransaction(physical);
+            var transaction = async ? await context.Database.UseTransactionAsync(physical, cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Database.UseTransaction(physical);
             Assert.NotNull(transaction);
             Assert.Same(physical, transaction.GetDbTransaction());
             if (async) await transaction.DisposeAsync();
@@ -93,7 +93,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             using var other = new NativeConnection();
             other.Open();
             using var physical = new NativeTransaction(other, IsolationLevel.ReadCommitted);
-            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.UseTransactionAsync(physical));
+            if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.UseTransactionAsync(physical, cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<InvalidOperationException>(() => context.Database.UseTransaction(physical));
             Assert.Null(context.Database.CurrentTransaction);
             Assert.Equal(0, physical.Disposals);
@@ -146,7 +146,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var events = new ReleaseEvents();
             await using var context = Create(mode, events);
-            await using var transaction = await context.Database.BeginTransactionAsync();
+            await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
             using var source = new CancellationTokenSource();
             source.Cancel();
             var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
@@ -172,12 +172,12 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 if (fail)
                 {
                     var error = async
-                        ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                        ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                         : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                     Assert.Same(failure, error.InnerException);
                     Assert.All(context.ChangeTracker.Entries(), e => Assert.Equal(EntityState.Added, e.State));
                 }
-                else Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                else Assert.Equal(2, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
                 var physical = Assert.Single(native.Transactions);
                 Assert.Equal(fail ? 0 : 1, physical.Commits);
                 Assert.Equal(1, physical.Disposals);
@@ -196,11 +196,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             await using var context = Create(mode);
             var native = Native(context);
-            var transaction = async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction();
+            var transaction = async ? await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.BeginTransaction();
             var physical = Assert.IsType<NativeTransaction>(transaction.GetDbTransaction());
             native.WriteFailure = new InvalidOperationException("synthetic second write");
             context.AddRange(new Row { Id = 1, Name = "one" }, new Row { Id = 2, Name = "two" });
-            if (async) await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+            if (async) await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             var quoted = mode == OceanBaseCompatibilityMode.MySql ? "`__EFSavePoint`" : "\"__EFSavePoint\"";
             var expected = new List<string> { "SAVEPOINT " + quoted + ";", "INSERT", "INSERT", "ROLLBACK TO " + quoted + ";" };
@@ -212,9 +212,9 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Same(transaction, context.Database.CurrentTransaction);
             Assert.Equal(ConnectionState.Open, native.State);
             native.WriteFailure = null;
-            Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(2, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.All(context.ChangeTracker.Entries(), e => Assert.Equal(EntityState.Unchanged, e.State));
-            if (async) { await transaction.CommitAsync(); await transaction.DisposeAsync(); }
+            if (async) { await transaction.CommitAsync(Xunit.TestContext.Current.CancellationToken); await transaction.DisposeAsync(); }
             else { transaction.Commit(); transaction.Dispose(); }
             Assert.Equal(1, physical.Commits);
             Assert.Equal(1, physical.Disposals);
@@ -228,7 +228,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             await using var context = Create(mode);
             var native = Native(context);
-            await using var transaction = await context.Database.BeginTransactionAsync();
+            await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
             var physical = Assert.IsType<NativeTransaction>(transaction.GetDbTransaction());
             using var source = new CancellationTokenSource();
             var failure = new OperationCanceledException(source.Token);
@@ -248,8 +248,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(ConnectionState.Open, native.State);
             Assert.All(context.ChangeTracker.Entries(), e => Assert.Equal(EntityState.Added, e.State));
             native.WriteFailure = null;
-            Assert.Equal(2, await context.SaveChangesAsync());
-            await transaction.RollbackAsync();
+            Assert.Equal(2, await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken));
+            await transaction.RollbackAsync(Xunit.TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -263,7 +263,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 if (escalate) builder.ConfigureWarnings(w => w.Throw(RelationalEventId.BatchExecutorFailedToRollbackToSavepoint));
                 await using var context = new TestContext(builder.Options);
                 var native = Native(context);
-                await using var transaction = await context.Database.BeginTransactionAsync();
+                await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
                 using var source = new CancellationTokenSource();
                 var failure = new OperationCanceledException(source.Token);
                 var recovery = new InvalidOperationException("rollback failed");
@@ -287,14 +287,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         public async Task Failed_open_during_save_does_not_consume_the_caller_transaction_lease(OceanBaseCompatibilityMode mode, bool async)
         {
             await using var context = Create(mode);
-            await using var transaction = await context.Database.BeginTransactionAsync();
+            await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
             var native = Native(context);
             var physical = Assert.IsType<NativeTransaction>(transaction.GetDbTransaction());
             var connection = Assert.IsType<TestConnection>(context.GetService<IRelationalConnection>());
             var failure = new OperationCanceledException("open failed before acquiring a lease");
             connection.OpenFailure = failure;
             context.Add(new Row { Id = 1, Name = "one" });
-            var actual = async ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.SaveChangesAsync())
+            var actual = async ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.ThrowsAny<OperationCanceledException>(() => context.SaveChanges());
             Assert.Same(failure, actual);
             Assert.Empty(native.Commands);
@@ -302,7 +302,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(0, physical.Disposals);
             Assert.Equal(ConnectionState.Open, native.State);
             connection.OpenFailure = null;
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
         }
 
         [Theory]
@@ -313,7 +313,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode);
             context.Database.AutoSavepointsEnabled = false;
             var native = Native(context);
-            await using var transaction = await context.Database.BeginTransactionAsync();
+            await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
             using var source = new CancellationTokenSource();
             native.WriteFailure = new OperationCanceledException(source.Token);
             native.BeforeWriteFailure = source.Cancel;
@@ -322,7 +322,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(2, native.Commands.Count);
             Assert.All(native.Commands, c => Assert.StartsWith("INSERT", c.Sql));
             Assert.Same(transaction, context.Database.CurrentTransaction);
-            await transaction.RollbackAsync();
+            await transaction.RollbackAsync(Xunit.TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -368,7 +368,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = new TestContext(builder.Options);
             context.Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
             context.Add(new Row { Id = 1, Name = "one" });
-            var actual = async ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.SaveChangesAsync())
+            var actual = async ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.ThrowsAny<OperationCanceledException>(() => context.SaveChanges());
             Assert.Same(failure, actual);
             var connection = context.GetService<IRelationalConnection>();
@@ -393,12 +393,12 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 if (escalate) builder.ConfigureWarnings(w => w.Throw(RelationalEventId.BatchExecutorFailedToReleaseSavepoint));
                 await using var context = new TestContext(builder.Options);
                 var native = Native(context);
-                await using var transaction = await context.Database.BeginTransactionAsync();
+                await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
                 native.WriteFailure = failWrite ? write : null;
                 context.AddRange(new Row { Id = 1, Name = "one" }, new Row { Id = 2, Name = "two" });
                 var error = await Record.ExceptionAsync(async () =>
                 {
-                    if (async) await context.SaveChangesAsync();
+                    if (async) await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
                     else context.SaveChanges();
                 });
                 if (failWrite)
@@ -445,8 +445,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 await using var context = new DbContext(new DbContextOptionsBuilder().UseOceanBase("Server=offline;Database=offline", mode)
                     .AddInterceptors(new BeginFailure(failure, failStarting: false), interceptor).Options);
                 // The later transaction interceptor supplies the transaction; opening is suppressed by BeginFailure.
-                if (outerLease) await context.Database.OpenConnectionAsync();
-                var actual = async ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.Database.BeginTransactionAsync())
+                if (outerLease) await context.Database.OpenConnectionAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
+                var actual = async ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken))
                     : Assert.ThrowsAny<OperationCanceledException>(() => context.Database.BeginTransaction());
                 Assert.Same(failure, actual);
                 Assert.NotNull(interceptor.Transaction);
@@ -469,12 +469,12 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var interceptor = new StartedFailure(null, null);
                 await using var context = new DbContext(new DbContextOptionsBuilder().UseOceanBase("Server=offline;Database=offline", mode)
                     .AddInterceptors(new BeginFailure(new Exception("unused"), failStarting: false), interceptor).Options);
-                if (outerLease) await context.Database.OpenConnectionAsync();
-                var transaction = async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction();
+                if (outerLease) await context.Database.OpenConnectionAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
+                var transaction = async ? await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.BeginTransaction();
                 var physical = interceptor.Transaction;
                 Assert.Same(transaction, context.Database.CurrentTransaction);
                 Assert.Same(physical, transaction.GetDbTransaction());
-                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.BeginTransactionAsync());
+                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken));
                 else Assert.Throws<InvalidOperationException>(() => context.Database.BeginTransaction());
                 Assert.Same(physical, interceptor.Transaction);
                 if (async) await transaction.DisposeAsync();
@@ -504,7 +504,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 await using var context = new DbContext(new DbContextOptionsBuilder()
                     .UseOceanBase("Server=offline;Database=app", mode, options => options.EnableRetryOnFailure(2, TimeSpan.Zero))
                     .AddInterceptors(begin, started).Options);
-                if (outerLease) await context.Database.OpenConnectionAsync();
+                if (outerLease) await context.Database.OpenConnectionAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken);
                 var strategy = context.Database.CreateExecutionStrategy();
                 Assert.Same(failure, async ? await Assert.ThrowsAsync<OceanBaseException>(() => strategy.ExecuteAsync(async () =>
                     { await using var transaction = await context.Database.BeginTransactionAsync(); }))
@@ -556,7 +556,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var native = Native(context);
             var row = new GeneratedRow { Name = "generated" };
             context.Add(row);
-            Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+            Assert.Equal(1, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
             Assert.Equal(101, row.Id);
             if (mode == OceanBaseCompatibilityMode.MySql)
             {
@@ -585,7 +585,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             native.ReadFailure = failure;
             var row = new GeneratedRow { Name = "generated" };
             context.Add(row);
-            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.Same(failure, error.InnerException);
             Assert.Equal(EntityState.Added, context.Entry(row).State);
@@ -611,17 +611,17 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var failure = new InvalidOperationException("synthetic release callback failure");
             var events = new ReleaseEvents { Suppress = phase == "suppress", Failure = failure, FailurePhase = phase };
             await using var context = Create(OceanBaseCompatibilityMode.Oracle, events);
-            await using var transaction = await context.Database.BeginTransactionAsync();
+            await using var transaction = await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken);
             if (phase == "suppress")
             {
-                if (async) await transaction.ReleaseSavepointAsync("checkpoint");
+                if (async) await transaction.ReleaseSavepointAsync("checkpoint", Xunit.TestContext.Current.CancellationToken);
                 else transaction.ReleaseSavepoint("checkpoint");
                 Assert.Equal(1, events.Released);
                 Assert.Null(events.Error);
             }
             else
             {
-                var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => transaction.ReleaseSavepointAsync("checkpoint"))
+                var actual = async ? await Assert.ThrowsAsync<InvalidOperationException>(() => transaction.ReleaseSavepointAsync("checkpoint", Xunit.TestContext.Current.CancellationToken))
                     : Assert.Throws<InvalidOperationException>(() => transaction.ReleaseSavepoint("checkpoint"));
                 Assert.Same(failure, actual);
                 Assert.Same(failure, events.Error);
@@ -732,15 +732,15 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                     context.Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
                     var native = Native(context);
                     IDbContextTransaction? outer = callerOwned
-                        ? async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction()
+                        ? async ? await context.Database.BeginTransactionAsync(Xunit.TestContext.Current.CancellationToken) : context.Database.BeginTransaction()
                         : null;
                     try
                     {
                         var first = new Row { Id = 1, Name = "first" };
                         var second = new Row { Id = 2, Name = "second" };
                         context.AddRange(first, second);
-                        if (suppress) Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
-                        else if (async) await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
+                        if (suppress) Assert.Equal(2, async ? await context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken) : context.SaveChanges());
+                        else if (async) await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken));
                         else Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
                         Assert.Same(second, Assert.Single(probe.Conflict!.Entries).Entity);
                         Assert.Equal(async ? 0 : 1, probe.SyncCalls);

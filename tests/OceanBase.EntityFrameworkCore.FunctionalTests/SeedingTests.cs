@@ -76,7 +76,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var calls = 0;
             void Seed(DbContext db, bool performed) { calls++; Assert.False(performed); Assert.NotNull(db.Database.CurrentTransaction); }
             await using var context = Create(mode, capture, Seed, (db, performed, _) => { Seed(db, performed); return Task.CompletedTask; }, empty: true);
-            Assert.False(await Ensure(context, async));
+            Assert.False(await Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Equal(1, calls);
             Assert.Same(capture.Transaction, Assert.Single(capture.Commands).Transaction);
             Assert.Equal(1, capture.Commits);
@@ -90,7 +90,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, capture,
                 async ? (_, _) => throw new Exception("Wrong callback.") : null,
                 async ? null : (_, _, _) => throw new Exception("Wrong callback."));
-            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Equal(CoreStrings.MissingSeeder, error.Message);
             Assert.Empty(capture.Events);
             Assert.Empty(capture.Commands);
@@ -106,7 +106,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var capture = new Capture { HasTables = true, CommitFailure = failCommit ? failure : null };
                 void Seed(DbContext _, bool __) { if (!failCommit) throw failure; }
                 await using var context = Create(mode, capture, Seed, (db, performed, _) => { Seed(db, performed); return Task.CompletedTask; });
-                var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+                var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
                 Assert.Same(failure, actual);
                 Assert.Equal(1, capture.Disposals);
                 Assert.Null(context.Database.CurrentTransaction);
@@ -125,7 +125,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 var capture = new Capture { HasTables = true, CleanupFailure = cleanup };
                 void Seed(DbContext _, bool __) { if (callbackFails) throw failure; }
                 await using var context = Create(mode, capture, Seed, (db, performed, _) => { Seed(db, performed); return Task.CompletedTask; });
-                var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+                var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
                 Assert.Same(callbackFails ? failure : cleanup, actual);
                 if (callbackFails) Assert.Same(cleanup, actual.Data["OceanBase.SeedingCleanupError"]);
                 Assert.Equal(1, capture.Disposals);
@@ -139,7 +139,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var failure = new InvalidOperationException("synthetic create table failure");
             var capture = new Capture { DdlFailure = failure };
             await using var context = Create(mode, capture, (_, _) => throw new Exception("Must not seed."), (_, _, _) => throw new Exception("Must not seed."));
-            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Same(failure, actual);
             Assert.DoesNotContain("begin", capture.Events);
             Assert.DoesNotContain(capture.Commands, command => command.Sql.StartsWith("DROP", StringComparison.Ordinal));
@@ -151,7 +151,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture { Scope = "other" };
             await using var context = Create(mode, capture, (_, _) => throw new Exception("Must not seed."), (_, _, _) => throw new Exception("Must not seed."), empty: true);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Equal(0, capture.Commits);
             Assert.Equal(1, capture.Disposals);
             Assert.Null(context.Database.CurrentTransaction);
@@ -164,7 +164,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var capture = new Capture();
             await using var context = Create(mode, capture, (_, _) => throw new Exception("Must not seed."), (_, _, _) => throw new Exception("Must not seed."));
             var creator = context.GetService<IRelationalDatabaseCreator>();
-            if (async) await creator.CreateTablesAsync();
+            if (async) await creator.CreateTablesAsync(TestContext.Current.CancellationToken);
             else creator.CreateTables();
             Assert.Equal(2, capture.Commands.Count);
             Assert.DoesNotContain("begin", capture.Events);
@@ -177,7 +177,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var failure = new InvalidOperationException("synthetic transactional scope probe failure");
             var capture = new Capture { SeedProbeFailure = failure };
             await using var context = Create(mode, capture, (_, _) => throw new Exception("Must not seed."), (_, _, _) => throw new Exception("Must not seed."));
-            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Same(failure, actual);
             Assert.Contains(capture.Commands, command => command.Sql.StartsWith("CREATE TABLE", StringComparison.Ordinal));
             Assert.Same(capture.Transaction, capture.Commands.Last().Transaction);
@@ -193,7 +193,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture { SeedScope = "other" };
             await using var context = Create(mode, capture, (_, _) => throw new Exception("Must not seed."), (_, _, _) => throw new Exception("Must not seed."));
-            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Contains("does not match the declared schema management scope", actual.Message);
             Assert.DoesNotContain("No DDL was executed", actual.Message);
             Assert.Contains(capture.Commands, command => command.Sql.StartsWith("CREATE TABLE", StringComparison.Ordinal));
@@ -262,7 +262,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(OceanBaseCompatibilityMode.MySql, capture,
                 (_, _) => throw new Exception("Must not seed after failed begin."),
                 (_, _, _) => throw new Exception("Must not seed after failed begin."), database: true);
-            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async));
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => Ensure(context, async, TestContext.Current.CancellationToken));
             Assert.Same(failure, actual);
             var creation = Assert.Single(capture.Commands, command => command.Sql.StartsWith("CREATE DATABASE", StringComparison.Ordinal));
             Assert.Equal("", creation.Database);

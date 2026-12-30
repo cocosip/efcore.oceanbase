@@ -42,7 +42,7 @@ public sealed class TimeSpanTotalFunctionalTests
             row.Duration.TotalMicroseconds,
             row.Duration.TotalNanoseconds
         });
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
 
         Assert.Equal(duration.TotalDays, result.TotalDays);
         Assert.Equal(duration.TotalHours, result.TotalHours);
@@ -85,7 +85,7 @@ public sealed class TimeSpanTotalFunctionalTests
             row.Duration.TotalMicroseconds,
             row.Duration.TotalNanoseconds
         });
-        var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+        var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
 
         Assert.Equal(duration.TotalSeconds, result.TotalSeconds);
         Assert.Equal(duration.TotalMilliseconds, result.TotalMilliseconds);

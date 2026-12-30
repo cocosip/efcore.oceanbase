@@ -55,7 +55,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         var students = context.Set<Student>().Where(s => s.Courses.Any(c => c.Name == name));
         var query = students.Select(s => s.Id);
         capture.Results = Table([typeof(int)], [1], [2]);
-        Assert.Equal(new[] { 1, 2 }, async ? await query.ToArrayAsync() : query.ToArray());
+        Assert.Equal(new[] { 1, 2 }, async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
         var first = Assert.Single(capture.Items);
         Assert.Equal(new object?[] { 1, "math" }, first.Inputs);
         Assert.Contains("EXISTS", first.Sql);
@@ -66,14 +66,14 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         name = "a'_%";
         capture.Items.Clear();
         capture.Results = Table([typeof(int)]);
-        Assert.Empty(async ? await query.ToArrayAsync() : query.ToArray());
+        Assert.Empty(async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
         var next = Assert.Single(capture.Items);
         Assert.Equal(first.Sql, next.Sql);
         Assert.Equal(new object?[] { 2, name }, next.Inputs);
         Assert.DoesNotContain(name, next.Sql);
         capture.Items.Clear();
         var unfiltered = students.IgnoreQueryFilters().Select(s => s.Id);
-        _ = async ? await unfiltered.ToArrayAsync() : unfiltered.ToArray();
+        _ = async ? await unfiltered.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : unfiltered.ToArray();
         Assert.Equal(new object?[] { name }, Assert.Single(capture.Items).Inputs);
         Assert.DoesNotContain("TenantId", capture.Items[0].Sql);
     }
@@ -91,7 +91,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         capture.Results = IncludeTable(tracking,
             [1, "one", 10, 1, 10, "math", 1], [1, "one", 20, 1, 20, "science", 1],
             [2, "two", 10, 2, 10, "math", 1], [3, "empty", null, null, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(new[] { 1, 2, 3 }, rows.Select(s => s.Id));
         Assert.Equal(new[] { 10, 20 }, rows[0].Courses.Select(c => c.Id));
         Assert.Empty(rows[2].Courses);
@@ -110,7 +110,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         capture.Items.Clear();
         context.ChangeTracker.Clear();
         capture.Results = IncludeTable(tracking);
-        Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+        Assert.Empty(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Single(capture.Items);
     }
@@ -129,7 +129,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         output.WriteLine(query.ToQueryString());
         capture.Results = IncludeTable(tracking,
             [1, "one", 20, 1, 20, "science", 1], [2, "empty", null, null, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(20, Assert.Single(rows[0].Courses).Id);
         Assert.Same(rows[0], Assert.Single(rows[0].Courses[0].Students));
         Assert.Empty(rows[1].Courses);
@@ -175,7 +175,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
                 [1, "article", 10, "tag", 1, 10], [2, "empty", null, null, null, null])
             : Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(string), typeof(int), typeof(int), typeof(string)],
                 [1, "article", 1, 10, null, 7, 10, "tag"], [2, "empty", null, null, null, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(2, rows.Count);
         Assert.Equal("tag", Assert.Single(rows[0].Tags).Name);
         Assert.Same(rows[0], Assert.Single(rows[0].Tags[0].Articles));
@@ -209,7 +209,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         context.Add(student);
         Assert.True(context.Entry(student).Property(s => s.Id).IsTemporary);
         Assert.True(context.Entry(course).Property(c => c.Id).IsTemporary);
-        Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(201, student.Id);
         Assert.Equal(101, course.Id);
         Assert.Same(student, Assert.Single(course.Students));
@@ -241,14 +241,14 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         var course = new Course { Id = 10, Name = "math", TenantId = 1 };
         context.AttachRange(student, course);
         student.Courses.Add(course);
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         var insert = Assert.Single(capture.Items);
         Assert.Equal("INSERT INTO Memberships (CourseId, StudentId) VALUES (?, ?);", Template(insert.Sql));
         Assert.Equal(new object?[] { 10, 1 }, insert.Inputs);
         Assert.Same(student, Assert.Single(course.Students));
         capture.Items.Clear();
         student.Courses.Remove(course);
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         var delete = Assert.Single(capture.Items);
         Assert.Equal("DELETE FROM Memberships WHERE CourseId = ? AND StudentId = ?;", Template(delete.Sql));
         Assert.Equal(new object?[] { 10, 1 }, delete.Inputs);
@@ -256,10 +256,10 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         Assert.Equal(2, context.ChangeTracker.Entries().Count());
         capture.Items.Clear();
         student.Courses.Add(course);
-        _ = async ? await context.SaveChangesAsync() : context.SaveChanges();
+        _ = async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges();
         capture.Items.Clear();
         context.Remove(student);
-        Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new[] { "Memberships", "Students" }, capture.Items.Select(c => c.Table));
         Assert.Equal(new object?[] { 10, 1, 1 }, capture.Items.SelectMany(c => c.Inputs));
         Assert.Equal(EntityState.Unchanged, context.Entry(course).State);
@@ -282,7 +282,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
             else { link.Note = null; link.Version = 9; }
             if (stale)
             {
-                var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+                var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
                 Assert.Same(link, Assert.Single(error.Entries).Entity);
                 Assert.Equal(delete ? EntityState.Deleted : EntityState.Modified, context.Entry(link).State);
@@ -290,7 +290,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
             }
             else
             {
-                Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
                 Assert.Equal(delete ? EntityState.Detached : EntityState.Unchanged, context.Entry(link).State);
             }
             var command = Assert.Single(capture.Items);
@@ -317,12 +317,12 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
         var link = Assert.Single(context.ChangeTracker.Entries<ArticleTag>()).Entity;
         link.Note = "payload";
         link.Version = 7;
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new object?[] { 1, 10, "payload", 7 }, Assert.Single(capture.Items).Inputs);
         Assert.Equal("INSERT INTO ArticleTags (ArticleId, TagId, Note, Version) VALUES (?, ?, ?, ?);", Template(capture.Items[0].Sql));
         capture.Items.Clear();
         article.Tags.Remove(tag);
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal("DELETE FROM ArticleTags WHERE ArticleId = ? AND TagId = ? AND Version = ?;", Template(Assert.Single(capture.Items).Sql));
         Assert.Equal(new object?[] { 1, 10, 7 }, capture.Items[0].Inputs);
         Assert.Empty(tag.Articles);
@@ -339,7 +339,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
             var capture = new Commands();
             await using var context = Create(mode, capture);
             var native = Native(context);
-            using var caller = callerOwned ? (async ? await context.Database.BeginTransactionAsync() : context.Database.BeginTransaction()) : null;
+            using var caller = callerOwned ? (async ? await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken) : context.Database.BeginTransaction()) : null;
             var student = new Student { Id = 1, Name = "one" };
             var courses = new[] { new Course { Id = 10, Name = "math" }, new Course { Id = 20, Name = "science" } };
             context.Attach(student);
@@ -347,7 +347,7 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
             student.Courses.AddRange(courses);
             var failure = new InvalidOperationException("Synthetic second join insert failure.");
             native.WriteFailure = failure;
-            var actual = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var actual = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.Same(failure, actual.InnerException);
             Assert.Equal("Membership", Assert.Single(actual.Entries).Metadata.Name);
@@ -365,10 +365,10 @@ public sealed class ManyToManyRuntimeTests(ITestOutputHelper output)
                 Assert.All(native.Commands, c => Assert.Same(transaction, c.Transaction));
                 native.WriteFailure = null;
                 capture.Items.Clear();
-                Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+                Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
                 Assert.All(joins, e => Assert.Equal(EntityState.Unchanged, e.State));
                 Assert.Equal(0, transaction.Commits);
-                if (async) await caller!.CommitAsync(); else caller!.Commit();
+                if (async) await caller!.CommitAsync(TestContext.Current.CancellationToken); else caller!.Commit();
             }
             else
             {

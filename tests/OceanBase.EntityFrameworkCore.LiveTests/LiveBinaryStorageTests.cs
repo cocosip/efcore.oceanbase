@@ -28,7 +28,7 @@ public sealed class LiveBinaryStorageTests
             foreach (var value in new[] { "X''", "X'00'" })
             {
                 var sql = "ALTER TABLE " + table + " ADD `RejectedLob` LONGBLOB DEFAULT (" + value + ")";
-                var error = async ? await Assert.ThrowsAsync<OceanBaseException>(() => context.Database.ExecuteSqlRawAsync(sql))
+                var error = async ? await Assert.ThrowsAsync<OceanBaseException>(() => context.Database.ExecuteSqlRawAsync(sql, cancellationToken: TestContext.Current.CancellationToken))
                     : Assert.Throws<OceanBaseException>(() => context.Database.ExecuteSqlRaw(sql));
                 Assert.Equal(1067, error.ServerErrorCode);
                 Assert.Equal(1, async ? await context.Set<Row>().CountAsync() : context.Set<Row>().Count());
@@ -70,7 +70,7 @@ public sealed class LiveBinaryStorageTests
             var invalid = new Row { Id = 99, Payload = Pattern(context.BinaryLimit + 1) };
             context.Add(invalid);
             var writes = observer.ParameterWrites;
-            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
             Assert.IsType<ArgumentException>(error.InnerException);
             Assert.Same(invalid, Assert.Single(error.Entries).Entity);
@@ -210,7 +210,7 @@ public sealed class LiveBinaryStorageTests
             {
                 context.Add(row);
                 var writes = observer.ParameterWrites;
-                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                     : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                 if (row.Payload?.Length == 0 || row.Large?.Length == 0 || row.Converted?.Value == "" || row.LargeConverted?.Value == "")
                     Assert.IsType<NotSupportedException>(error.InnerException);

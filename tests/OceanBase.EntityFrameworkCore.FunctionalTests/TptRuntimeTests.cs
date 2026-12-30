@@ -41,7 +41,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
             [101, "sensor", 1, 7, "serial", null, null, "Sensor"],
             [102, null, 1, null, null, 3, null, "Document"],
             [103, "device", 1, null, "other", null, null, "Device"]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(3, rows.Count);
         var sensor = Assert.IsType<Sensor>(rows[0]);
         Assert.Equal(101, sensor.Id);
@@ -59,7 +59,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         Assert.Contains("d0.Pages, s.Unit, CASE", Unquote(capture.Items[0].Sql));
 
         capture.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(string), typeof(int), typeof(string), typeof(string)]);
-        Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+        Assert.Empty(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         var sensors = context.Set<Asset>().OfType<Sensor>();
         capture.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(string), typeof(string)],
             [101, "sensor", 1, null, "serial", "C"]);
-        var sensor = async ? await sensors.SingleAsync() : sensors.Single();
+        var sensor = async ? await sensors.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : sensors.Single();
         Assert.Equal("C", sensor.Unit);
         Assert.Equal("serial", sensor.Serial);
         Assert.Contains("LEFT JOIN", Assert.Single(capture.Items).Sql);
@@ -81,18 +81,18 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         capture.Items.Clear();
         var ids = context.Set<Asset>().Where(a => a is Sensor).Select(a => a.Id);
         capture.Results = Table([typeof(int)], [101]);
-        Assert.Equal(new[] { 101 }, async ? await ids.ToArrayAsync() : ids.ToArray());
+        Assert.Equal(new[] { 101 }, async ? await ids.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : ids.ToArray());
         Assert.Contains("SensorRows", Assert.Single(capture.Items).Sql);
         Assert.Contains("IS NOT NULL", capture.Items[0].Sql);
         Assert.Equal(new object?[] { 1 }, capture.Items[0].Inputs);
         capture.Items.Clear();
         context.TenantId = 2;
         capture.Results = Table([typeof(int)], [202]);
-        Assert.Equal(new[] { 202 }, async ? await ids.ToArrayAsync() : ids.ToArray());
+        Assert.Equal(new[] { 202 }, async ? await ids.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : ids.ToArray());
         Assert.Equal(new object?[] { 2 }, Assert.Single(capture.Items).Inputs);
         capture.Items.Clear();
         var unfiltered = context.Set<Asset>().IgnoreQueryFilters().Where(a => a is Sensor).Select(a => a.Id);
-        Assert.Equal(new[] { 202 }, async ? await unfiltered.ToArrayAsync() : unfiltered.ToArray());
+        Assert.Equal(new[] { 202 }, async ? await unfiltered.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : unfiltered.ToArray());
         Assert.Empty(Assert.Single(capture.Items).Inputs);
         Assert.DoesNotContain("TenantId", capture.Items[0].Sql);
     }
@@ -112,7 +112,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
             [101, "sensor", 1, null, "serial", "C", 11, 101, "one"],
             [101, "sensor", 1, null, "serial", "C", 12, 101, "two"],
             [102, "empty", 1, null, "empty-serial", null, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(2, rows.Count);
         Assert.Equal(new[] { "one", "two" }, rows[0].Attachments.Select(a => a.Text));
         Assert.All(rows[0].Attachments, a => Assert.Same(rows[0], a.Asset));
@@ -134,7 +134,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         var sensor = new Sensor { Name = "new", TenantId = 1, Serial = "serial", Unit = "C", Version = 7 };
         context.Add(sensor);
         Assert.True(context.Entry(sensor).Property(s => s.Id).IsTemporary);
-        Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(101, sensor.Id);
         Assert.Equal(EntityState.Unchanged, context.Entry(sensor).State);
         var inserts = capture.Items.Where(c => c.Sql.StartsWith("INSERT", StringComparison.Ordinal)).ToArray();
@@ -149,7 +149,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         capture.Items.Clear();
         sensor.Name = "changed";
         sensor.Unit = null;
-        Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new[] { "AssetRows", "SensorRows" }, capture.Items.Select(c => c.Table).OrderBy(n => n));
         Assert.Contains(capture.Items, c => c.Inputs.Contains("changed") && c.Inputs.Contains(7));
         Assert.Contains(capture.Items, c => c.Inputs.Contains(DBNull.Value));
@@ -157,7 +157,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
 
         capture.Items.Clear();
         context.Remove(sensor);
-        Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new[] { "SensorRows", "DeviceRows", "AssetRows" }, capture.Items.Select(c => c.Table));
         Assert.Empty(context.ChangeTracker.Entries());
         AssertAutomaticCommit(native, capture);
@@ -177,7 +177,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         native.WriteFailure = error;
         var sensor = new Sensor { Name = "new", Serial = "serial", Unit = "C", TenantId = 1 };
         context.Add(sensor);
-        var failure = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+        var failure = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
         Assert.Same(error, failure.InnerException);
         Assert.Same(sensor, Assert.Single(failure.Entries).Entity);
@@ -203,7 +203,7 @@ public sealed class TptRuntimeTests(ITestOutputHelper output)
         context.Attach(sensor);
         sensor.Name = "changed";
         sensor.Unit = "F";
-        var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+        var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
         Assert.Same(sensor, Assert.Single(error.Entries).Entity);
         Assert.Equal(EntityState.Modified, context.Entry(sensor).State);

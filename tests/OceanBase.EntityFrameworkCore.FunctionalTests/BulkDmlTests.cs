@@ -76,14 +76,14 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var tracked = new Row { TenantId = 3, Id = 4, Count = 6 };
             context.Attach(tracked);
             var query = context.Set<Row>().Where(row => row.Id == 4);
-            Assert.Equal(0, async ? await query.ExecuteDeleteAsync() : query.ExecuteDelete());
+            Assert.Equal(0, async ? await query.ExecuteDeleteAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteDelete());
             var filtered = Assert.Single(capture.Commands);
             Assert.StartsWith("DELETE FROM BulkRows", filtered.Sql);
             Assert.Contains("TenantId", filtered.Sql);
             Assert.Contains("Id = 4", filtered.Sql);
             Assert.DoesNotContain("Count", filtered.Sql);
             query = context.Set<Row>().IgnoreQueryFilters(["Tenant"]).TagWith("bulk delete");
-            Assert.Equal(0, async ? await query.ExecuteDeleteAsync() : query.ExecuteDelete());
+            Assert.Equal(0, async ? await query.ExecuteDeleteAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteDelete());
             Assert.DoesNotContain("WHERE", capture.Commands.Last().Sql);
             Assert.StartsWith("-- bulk delete DELETE FROM", capture.Commands.Last().Sql);
             Assert.Equal(EntityState.Unchanged, context.Entry(tracked).State);
@@ -98,11 +98,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(mode, capture);
             var value = "too long for eight characters";
             var query = context.Set<Row>().Where(row => row.Name == value);
-            if (async) await Assert.ThrowsAsync<ArgumentException>(() => query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Name, value)));
+            if (async) await Assert.ThrowsAsync<ArgumentException>(() => query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Name, value), cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else Assert.Throws<ArgumentException>(() => query.ExecuteUpdate(setters => setters.SetProperty(row => row.Name, value)));
             Assert.Equal(0, capture.Opens);
             Assert.Empty(capture.Commands);
-            Assert.Equal(1, async ? await query.ExecuteDeleteAsync() : query.ExecuteDelete());
+            Assert.Equal(1, async ? await query.ExecuteDeleteAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteDelete());
             Assert.Contains(value, Assert.Single(capture.Commands).Values);
         }
 
@@ -131,8 +131,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var capture = new Capture();
             await using var context = Create(mode, capture);
             Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters
-                .SetProperty(row => row.Count, row => row.Count + 1).SetProperty(row => row.Previous, row => row.Count))
-                : context.Set<Row>().ExecuteUpdate(setters => setters
+                .SetProperty(row => row.Count, row => row.Count + 1).SetProperty(row => row.Previous, row => row.Count), cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Set<Row>().ExecuteUpdate(setters => setters
                     .SetProperty(row => row.Count, row => row.Count + 1).SetProperty(row => row.Previous, row => row.Count)));
             var sql = Assert.Single(capture.Commands).Sql;
             if (mode == OceanBaseCompatibilityMode.MySql)
@@ -270,13 +269,11 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                         (row, groups) => new { Row = row, Groups = groups })
                     .SelectMany(pair => pair.Groups.DefaultIfEmpty(), (pair, group) => new { pair.Row, Group = group });
                 count = async ? await joined.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.OptionalFlag, pair => pair.Row.OptionalSourceFlag)
-                    .SetProperty(pair => pair.Row.OptionalSourceFlag, pair => pair.Row.OptionalFlag))
-                    : joined.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.OptionalFlag, pair => pair.Row.OptionalSourceFlag)
+                    .SetProperty(pair => pair.Row.OptionalSourceFlag, pair => pair.Row.OptionalFlag), cancellationToken: Xunit.TestContext.Current.CancellationToken) : joined.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.OptionalFlag, pair => pair.Row.OptionalSourceFlag)
                         .SetProperty(pair => pair.Row.OptionalSourceFlag, pair => pair.Row.OptionalFlag));
             }
             else count = async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag)
-                .SetProperty(row => row.OptionalSourceFlag, row => row.OptionalFlag))
-                : query.ExecuteUpdate(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag)
+                .SetProperty(row => row.OptionalSourceFlag, row => row.OptionalFlag), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag)
                     .SetProperty(row => row.OptionalSourceFlag, row => row.OptionalFlag));
             Assert.Equal(1, count);
             var command = Assert.Single(capture.Commands);
@@ -297,8 +294,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(OceanBaseCompatibilityMode.MySql, capture);
             var query = context.Set<Row>().OrderBy(row => row.Id).Skip(1).Take(2);
             Assert.Equal(1, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Id, row => row.Previous)
-                .SetProperty(row => row.Previous, row => row.Id))
-                : query.ExecuteUpdate(setters => setters.SetProperty(row => row.Id, row => row.Previous)
+                .SetProperty(row => row.Previous, row => row.Id), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(row => row.Id, row => row.Previous)
                     .SetProperty(row => row.Previous, row => row.Id)));
             var command = Assert.Single(capture.Commands);
             Assert.Contains("SELECT /*+ NO_MERGE */", command.Sql);
@@ -355,7 +351,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(System.Data.ConnectionState.Closed, context.Database.GetDbConnection().State);
             capture.Failure = null;
             capture.BeforeFailure = null;
-            Assert.Equal(0, await Update(default));
+            Assert.Equal(0, await Update(Xunit.TestContext.Current.CancellationToken));
             Assert.Equal(2, capture.Commands.Count);
             Assert.Equal(7, tracked.Count);
             Assert.Equal(9, tracked.Previous);
@@ -377,8 +373,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await Assert.ThrowsAsync<ArgumentException>(Literal);
             Assert.Equal(0, capture.Opens);
             Assert.Empty(capture.Commands);
-            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, row => Status.Done))
-                : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.Status, row => Status.Done)));
+            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, row => Status.Done), cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.Status, row => Status.Done)));
             Assert.Contains(mode == OceanBaseCompatibilityMode.Oracle ? "Status = N'Done'" : "Status = 'Done'", Assert.Single(capture.Commands).Sql);
         }
 
@@ -388,10 +383,8 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture();
             await using var context = Create(mode, capture);
-            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Active, row => row.Count > 0))
-                : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.Active, row => row.Count > 0)));
-            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Active, row => row.SourceFlag))
-                : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.Active, row => row.SourceFlag)));
+            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Active, row => row.Count > 0), cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.Active, row => row.Count > 0)));
+            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Active, row => row.SourceFlag), cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.Active, row => row.SourceFlag)));
             var prefix = mode == OceanBaseCompatibilityMode.Oracle ? "N" : "";
             Assert.All(capture.Commands, command =>
             {
@@ -423,8 +416,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
         {
             var capture = new Capture();
             await using var context = Create(mode, capture);
-            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag))
-                : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag)));
+            Assert.Equal(1, async ? await context.Set<Row>().ExecuteUpdateAsync(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag), cancellationToken: Xunit.TestContext.Current.CancellationToken) : context.Set<Row>().ExecuteUpdate(setters => setters.SetProperty(row => row.OptionalFlag, row => row.OptionalSourceFlag)));
             var sql = Assert.Single(capture.Commands).Sql;
             var prefix = mode == OceanBaseCompatibilityMode.Oracle ? "N" : "";
             Assert.Contains("OptionalFlag = CASE", sql);

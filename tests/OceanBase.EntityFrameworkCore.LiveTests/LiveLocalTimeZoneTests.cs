@@ -110,7 +110,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                     {
                         context.Add(invalid);
                         var writes = observer.ParameterWrites;
-                        var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+                        var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                             : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
                         Assert.IsType<ArgumentException>(error.InnerException);
                         Assert.Equal(writes, observer.ParameterWrites);
@@ -120,7 +120,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                     stage("subtick local timestamp rejects lossy DateTime materialization");
                     var exact = context.Database.SqlQueryRaw<DateTime>("SELECT CAST(TIMESTAMP '2024-01-15 12:00:00.123456789' "
                         + "AS TIMESTAMP(9) WITH LOCAL TIME ZONE) AS \"Value\" FROM DUAL");
-                    var rejected = async ? await Record.ExceptionAsync(async () => await exact.ToArrayAsync())
+                    var rejected = async ? await Record.ExceptionAsync(async () => await exact.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken))
                         : Record.Exception(() => exact.ToArray());
                     Assert.IsType<OverflowException>(rejected?.InnerException ?? rejected);
                 }

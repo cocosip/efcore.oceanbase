@@ -56,8 +56,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(capture);
             var skip = 2;
             var query = context.Set<Row>().Where(row => row.Count > 10).OrderBy(row => row.Id).Skip(skip).Take(take);
-            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Name, "paged"))
-                : query.ExecuteUpdate(setters => setters.SetProperty(row => row.Name, "paged")));
+            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Name, "paged"), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(row => row.Name, "paged")));
             var command = Assert.Single(capture.Commands);
             Assert.StartsWith("UPDATE OracleRows __ob_bulk_target SET Name = (SELECT", command.Template);
             Assert.Equal(2, Regex.Matches(command.Template, "OFFSET ").Count);
@@ -84,8 +83,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters
                 .SetProperty(pair => pair.Row.Name, pair => pair.Group == null ? null : pair.Group.Code)
                 .SetProperty(pair => pair.Row.Count, pair => pair.Row.Previous)
-                .SetProperty(pair => pair.Row.Previous, pair => pair.Row.Count))
-                : query.ExecuteUpdate(setters => setters
+                .SetProperty(pair => pair.Row.Previous, pair => pair.Row.Count), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters
                     .SetProperty(pair => pair.Row.Name, pair => pair.Group == null ? null : pair.Group.Code)
                     .SetProperty(pair => pair.Row.Count, pair => pair.Row.Previous)
                     .SetProperty(pair => pair.Row.Previous, pair => pair.Row.Count)));
@@ -112,8 +110,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<Group>().Join(context.Set<Row>(), group => group.Id, row => row.GroupId,
                 (group, row) => new { Group = group, Row = row });
             if (!filtered) query = query.IgnoreQueryFilters();
-            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.Active, pair => pair.Group.Enabled))
-                : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.Active, pair => pair.Group.Enabled)));
+            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.Active, pair => pair.Group.Enabled), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.Active, pair => pair.Group.Enabled)));
             var command = Assert.Single(capture.Commands);
             Assert.StartsWith("UPDATE OracleRows __ob_bulk_target SET Active = (SELECT CASE", command.Template);
             Assert.Contains("THEN N'Y'", command.Template);
@@ -134,8 +131,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var replacement = Guid.Parse("7ce4ee34-2b8e-4864-a217-85d67e3b3ac7");
             var query = context.Set<QuotedRow>().Join(context.Set<Group>(), row => row.GroupId, group => group.Id,
                 (row, group) => new { Row = row, Group = group });
-            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.BusinessId, replacement))
-                : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.BusinessId, replacement)));
+            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.BusinessId, replacement), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.BusinessId, replacement)));
             var command = Assert.Single(capture.Commands);
             Assert.StartsWith("UPDATE \"Own\"\"Scope\".\"Rows\"\"Target\" \"__ob_bulk_target\"", command.Raw);
             Assert.Contains("\"business\"\"key\" = (SELECT", command.Raw);
@@ -154,8 +150,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             await using var context = Create(capture);
             var query = context.Set<Row>().Join(context.Set<Row>(), first => first.GroupId, second => second.Id,
                 (first, second) => new { Target = first, Source = second });
-            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Target.Name, pair => pair.Source.Name))
-                : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Target.Name, pair => pair.Source.Name)));
+            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Target.Name, pair => pair.Source.Name), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Target.Name, pair => pair.Source.Name)));
             var command = Assert.Single(capture.Commands);
             Assert.Contains("Name = (SELECT o1.Name", command.Template);
             Assert.Contains("INNER JOIN ( SELECT o0.Id, o0.Name FROM OracleRows o0 WHERE o0.TenantId = ? ) o1", command.Template);
@@ -174,8 +169,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<Row>().GroupJoin(context.Set<Group>(), row => row.GroupId, group => group.Id,
                     (row, groups) => new { Row = row, Groups = groups })
                 .SelectMany(pair => pair.Groups.DefaultIfEmpty(), (pair, group) => new { pair.Row, Group = group });
-            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Group!.OptionalEnabled, pair => pair.Row.OptionalActive))
-                : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Group!.OptionalEnabled, pair => pair.Row.OptionalActive)));
+            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Group!.OptionalEnabled, pair => pair.Row.OptionalActive), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Group!.OptionalEnabled, pair => pair.Row.OptionalActive)));
             var command = Assert.Single(capture.Commands);
             Assert.StartsWith("UPDATE OracleGroups __ob_bulk_target SET OptionalEnabled = (SELECT CASE", command.Template);
             Assert.Contains("o.OptionalActive = N'Y' THEN N'T'", command.Template);
@@ -197,8 +191,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             var query = context.Set<QuotedRow>().Join(context.Set<Group>(), row => row.GroupId, group => group.Id,
                 (row, group) => new { Row = row, Group = group }).IgnoreQueryFilters(["Tenant"])
                 .Where(pair => pair.Group.Code == code);
-            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.GroupId, pair => pair.Group.Id))
-                : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.GroupId, pair => pair.Group.Id)));
+            Assert.Equal(4, async ? await query.ExecuteUpdateAsync(setters => setters.SetProperty(pair => pair.Row.GroupId, pair => pair.Group.Id), cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ExecuteUpdate(setters => setters.SetProperty(pair => pair.Row.GroupId, pair => pair.Group.Id)));
             var command = Assert.Single(capture.Commands);
             Assert.Equal(2, Regex.Matches(command.Template, "GroupId > 0").Count);
             Assert.DoesNotContain("TenantId = ?", command.Template);
@@ -251,7 +244,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             capture.Failure = null;
             capture.BeforeFailure = null;
             capture.AffectedRows = 0;
-            Assert.Equal(0, await Update(default));
+            Assert.Equal(0, await Update(Xunit.TestContext.Current.CancellationToken));
             Assert.Equal(2, capture.Commands.Count);
             Assert.Equal("original", tracked.Name);
             Assert.Equal(EntityState.Unchanged, context.Entry(tracked).State);

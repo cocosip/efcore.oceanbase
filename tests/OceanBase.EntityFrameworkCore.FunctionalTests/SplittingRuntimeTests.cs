@@ -41,7 +41,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
             typeof(int), typeof(int), typeof(string)],
             [101, 3, "one", 1, null, 7, 11, 101, "label"],
             [102, 4, "two", 1, "text", null, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(2, rows.Count);
         Assert.Null(rows[0].Text);
         Assert.Equal(3, rows[0].Count);
@@ -56,7 +56,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         Assert.Contains("MetricId", sql);
         Assert.Equal(new object?[] { 1 }, commands.Items[0].Inputs);
         commands.Results.Clear();
-        Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+        Assert.Empty(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
     }
 
     [Theory]
@@ -67,12 +67,12 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         await using var context = Create(mode, commands);
         var text = "first";
         var query = context.Set<Product>().Where(p => p.Text == text && p.Count > 1).Select(p => p.Id);
-        Assert.Equal(new[] { 101 }, async ? await query.ToArrayAsync() : query.ToArray());
+        Assert.Equal(new[] { 101 }, async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
         Assert.Equal(new object?[] { 1, "first" }, commands.Items.Single().Inputs);
         commands.Items.Clear();
         text = "second";
         context.Tenant = 2;
-        Assert.Equal(new[] { 101 }, async ? await query.ToArrayAsync() : query.ToArray());
+        Assert.Equal(new[] { 101 }, async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray());
         Assert.Equal(new object?[] { 2, "second" }, commands.Items.Single().Inputs);
         Assert.Contains("Details", commands.Items[0].Sql);
         Assert.Contains("Metrics", commands.Items[0].Sql);
@@ -136,7 +136,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         native.WriteFailure = failure;
         var row = new Product { Name = "new", Text = "detail", Count = 3, Tenant = 1 };
         context.Add(row);
-        var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+        var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
         Assert.Same(failure, error.InnerException);
         Assert.Same(row, Assert.Single(error.Entries).Entity);
@@ -155,7 +155,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         context.Attach(row);
         row.Name = "changed";
         row.Text = "changed";
-        var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+        var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
         Assert.Same(row, Assert.Single(error.Entries).Entity);
         Assert.Equal(EntityState.Modified, context.Entry(row).State);
@@ -176,7 +176,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         output.WriteLine(query.ToQueryString());
         commands.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(string), typeof(int)],
             [101, "present", 7, 101, "text", 7], [102, "absent", 7, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(2, rows.Count);
         Assert.NotNull(rows[0].Profile);
         Assert.Equal("text", rows[0].Profile!.Text);
@@ -185,7 +185,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         Assert.Equal(tracking == QueryTrackingBehavior.TrackAll ? 3 : 0, context.ChangeTracker.Entries().Count());
         Assert.Single(commands.Items);
         commands.Results.Clear();
-        Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+        Assert.Empty(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
     }
 
     [Theory]
@@ -255,7 +255,7 @@ public sealed class SplittingRuntimeTests(ITestOutputHelper output)
         context.Attach(owner);
         owner.Name = "changed";
         owner.Profile.Text = "changed";
-        var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+        var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
         Assert.Equal(2, error.Entries.Count);
         Assert.Contains(error.Entries, e => ReferenceEquals(e.Entity, owner));

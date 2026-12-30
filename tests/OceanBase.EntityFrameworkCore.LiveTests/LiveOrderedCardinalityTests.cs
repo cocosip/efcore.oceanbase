@@ -121,10 +121,10 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                 Assert.Null(async ? await all.SingleOrDefaultAsync(row => row.Id == 99) : all.SingleOrDefault(row => row.Id == 99));
                 if (async)
                 {
-                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.FirstAsync(row => row.Id == 99));
-                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.SingleAsync(row => row.Id == 99));
-                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.SingleAsync(row => row.Id <= 2));
-                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.SingleOrDefaultAsync(row => row.Id <= 2));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.FirstAsync(row => row.Id == 99, cancellationToken: TestContext.Current.CancellationToken));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.SingleAsync(row => row.Id == 99, cancellationToken: TestContext.Current.CancellationToken));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.SingleAsync(row => row.Id <= 2, cancellationToken: TestContext.Current.CancellationToken));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => all.SingleOrDefaultAsync(row => row.Id <= 2, cancellationToken: TestContext.Current.CancellationToken));
                 }
                 else
                 {

@@ -78,7 +78,7 @@ namespace OceanBase.EntityFrameworkCore.UnitTests
             var query = context.Set<Row>().Select(row => row.Id);
 
             if (async)
-                await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync());
+                await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else
                 Assert.Throws<InvalidOperationException>(() => query.ToList());
 
@@ -99,7 +99,7 @@ namespace OceanBase.EntityFrameworkCore.UnitTests
             var query = context.Set<Row>().Select(row => row.Id);
 
             if (async)
-                await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync());
+                await Assert.ThrowsAsync<InvalidOperationException>(() => query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken));
             else
                 Assert.Throws<InvalidOperationException>(() => query.ToList());
 

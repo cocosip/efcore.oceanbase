@@ -94,7 +94,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             int[] values = [0, 17, int.MaxValue, 17];
             var query = context.Set<ConvertedRow>().Where(row => values.Where(value => value > row.Value)
                 .Contains(row.Value)).Select(row => row.Value);
-            Assert.Equal(17, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+            Assert.Equal(17, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
             Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS UNSIGNED)" : " AS NUMBER)", Assert.Single(capture.Sql));
             Assert.Equal(new ulong[] { 9223372036854775808, 9223372036854775825, 9223372039002259455, 9223372036854775825 },
                 capture.Inputs.Select(parameter => Assert.IsType<ulong>(parameter.Value)));
@@ -103,7 +103,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             values = [];
             capture.Inputs.Clear();
             capture.Sql.Clear();
-            _ = async ? await query.ToListAsync() : query.ToList();
+            _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Empty(capture.Inputs);
             Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? "CAST(NULL AS UNSIGNED)" : "CAST(NULL AS NUMBER)", Assert.Single(capture.Sql));
         }
@@ -124,7 +124,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             UnsignedState[] values = [UnsignedState.Zero, UnsignedState.Maximum, UnsignedState.Maximum];
             var query = context.Rows.Where(row => values.Where(value => value != row.Value).Contains(row.Value))
                 .Select(row => row.Value);
-            Assert.Equal(UnsignedState.Maximum, Assert.Single(async ? await query.ToListAsync() : query.ToList()));
+            Assert.Equal(UnsignedState.Maximum, Assert.Single(async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()));
             Assert.Equal(new ulong[] { 0, ulong.MaxValue, ulong.MaxValue },
                 capture.Inputs.Select(parameter => Assert.IsType<ulong>(parameter.Value)));
             Assert.All(capture.Inputs, parameter => Assert.Equal(DbType.UInt64, parameter.DbType));
@@ -157,7 +157,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 values = input;
                 capture.Inputs.Clear();
                 capture.Sql.Clear();
-                Assert.Equal(new int?[] { 17, null }, async ? await query.ToListAsync() : query.ToList());
+                Assert.Equal(new int?[] { 17, null }, async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
                 var nonnull = capture.Inputs.Where(parameter => parameter.Value is not DBNull).ToArray();
                 var expected = input.Length == 4 ? new ulong[] { 9223372036854775808, 9223372036854775825, 9223372036854775825 }
                     : input.Length == 2 && input[0] == 17 ? new ulong[] { 9223372036854775825 } : [];
@@ -203,7 +203,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 values = input;
                 capture.Inputs.Clear();
                 capture.Sql.Clear();
-                _ = async ? await query.ToListAsync() : query.ToList();
+                _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 var sql = Assert.Single(capture.Sql);
                 Assert.Equal(input.Length == 0, sql.Contains("WHERE 1 = 0", StringComparison.Ordinal)
                     || sql.Contains("WHERE 0", StringComparison.Ordinal));
@@ -245,7 +245,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 values = input;
                 capture.Inputs.Clear();
                 capture.Sql.Clear();
-                _ = async ? await query.ToListAsync() : query.ToList();
+                _ = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
                 var sql = Assert.Single(capture.Sql);
                 Assert.Equal(input.Length == 0 || (!relationalNulls && input.All(value => !value.HasValue)), sql.Contains("WHERE 1 = 0", StringComparison.Ordinal)
                     || sql.Contains("WHERE 0", StringComparison.Ordinal));
@@ -280,7 +280,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
                 capture.Inputs.Clear();
                 capture.Sql.Clear();
                 int[] results;
-                try { results = (async ? await query.ToListAsync() : query.ToList()).ToArray(); }
+                try { results = (async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList()).ToArray(); }
                 catch (Exception error) { throw new InvalidOperationException(query.Expression.ToString() + "\n" + string.Join("\n", capture.Sql), error); }
                 Assert.Equal(17, Assert.Single(results));
                 Assert.Equal(new ulong[] { 9223372036854775808, 9223372036854775825, 9223372039002259455, 9223372036854775825 },
@@ -295,7 +295,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             capture.Sql.Clear();
             capture.Inputs.Clear();
             var emptyScalar = context.Set<ConvertedRow>().Select(row => values.Where(value => value > row.Value).FirstOrDefault());
-            Assert.Equal(0, Assert.Single(async ? await emptyScalar.ToListAsync() : emptyScalar.ToList()));
+            Assert.Equal(0, Assert.Single(async ? await emptyScalar.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : emptyScalar.ToList()));
             Assert.Contains("9223372036854775808", Assert.Single(capture.Sql));
             Assert.Contains("WHERE 1 = 0", capture.Sql[0]);
             Assert.Empty(capture.Inputs);
@@ -308,7 +308,7 @@ namespace OceanBase.EntityFrameworkCore.FunctionalTests
             capture.Sql.Clear();
             capture.Inputs.Clear();
             var nullableQuery = context.Set<NullableConvertedRow>().SelectMany(row => nullable.Where(value => value > row.Value));
-            Assert.Equal(new int?[] { 17, null, 17 }, async ? await nullableQuery.ToListAsync() : nullableQuery.ToList());
+            Assert.Equal(new int?[] { 17, null, 17 }, async ? await nullableQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : nullableQuery.ToList());
             Assert.Equal(new ulong[] { 9223372036854775825, 9223372036854775825 }, capture.Inputs
                 .Where(parameter => parameter.Value is not DBNull).Select(parameter => Assert.IsType<ulong>(parameter.Value)));
         }

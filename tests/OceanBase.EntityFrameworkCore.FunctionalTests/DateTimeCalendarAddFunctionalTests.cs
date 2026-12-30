@@ -50,13 +50,13 @@ public sealed class DateTimeCalendarAddFunctionalTests
         var amount = 0.5;
         var query = context.Rows.Where(row => row.Stamp.AddDays(amount) > new DateTime(2000, 1, 1))
             .OrderBy(row => row.Id).Select(row => (DateTime?)row.OptionalStamp!.Value.AddHours(amount));
-        var initial = async ? await query.ToListAsync() : query.ToList();
+        var initial = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal([expected, null], initial);
         Assert.Equal(DateTimeKind.Unspecified, initial[0]!.Value.Kind);
         Assert.All(Assert.Single(capture.Parameters), value => Assert.Equal(0.5, Assert.IsType<double>(value)));
         Assert.NotEmpty(capture.Parameters[0]);
         amount = -900.25;
-        Assert.Equal([expected, null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([expected, null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.All(capture.Parameters[1], value => Assert.Equal(-900.25, Assert.IsType<double>(value)));
         Assert.Equal(capture.Sql[0], capture.Sql[1]);
         Assert.DoesNotContain("__oceanbase_internal", capture.Sql[0]);
@@ -97,12 +97,12 @@ public sealed class DateTimeCalendarAddFunctionalTests
         var query = context.Rows.Where(row => row.Stamp.AddMinutes(amount).AddSeconds(amount)
                 .AddMilliseconds(amount).AddMicroseconds(amount).AddTicks(ticks) > new DateTime(2000, 1, 1))
             .OrderBy(row => row.Id).Select(row => (DateTime?)row.OptionalStamp!.Value.AddTicks(ticks));
-        Assert.Equal([expected, null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([expected, null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Contains((object)amount, capture.Parameters[0]);
         Assert.Contains((object)ticks, capture.Parameters[0]);
         amount = -1.25;
         ticks = -9007199254740993L;
-        Assert.Equal([expected, null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([expected, null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Contains((object)amount, capture.Parameters[1]);
         Assert.Contains((object)ticks, capture.Parameters[1]);
         Assert.Equal(capture.Sql[0], capture.Sql[1]);
@@ -131,7 +131,7 @@ public sealed class DateTimeCalendarAddFunctionalTests
         foreach (var value in new[] { -1, 1, int.MaxValue })
         {
             amount = value;
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, result.Count);
             Assert.True(result[0]?.EqualsExact(expected));
             Assert.Null(result[1]);
@@ -161,7 +161,7 @@ public sealed class DateTimeCalendarAddFunctionalTests
         foreach (var value in new[] { 0.125, -0.125 })
         {
             amount = value;
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, result.Count);
             Assert.True(result[0]?.EqualsExact(expected));
             Assert.Null(result[1]);
@@ -192,7 +192,7 @@ public sealed class DateTimeCalendarAddFunctionalTests
         foreach (var ticks in new[] { duration.Ticks, long.MinValue })
         {
             duration = TimeSpan.FromTicks(ticks);
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(2, result.Count);
             Assert.True(result[0]?.EqualsExact(expected));
             Assert.Null(result[1]);
@@ -220,7 +220,7 @@ public sealed class DateTimeCalendarAddFunctionalTests
         var adjustment = -20L;
         var query = context.Rows.OrderBy(row => row.Id).Select(row => (DateTimeOffset?)row.Zoned!.Value.AddTicks(adjustment));
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(2, result.Count);
         Assert.True(result[0]?.EqualsExact(expected));
         Assert.Null(result[1]);
@@ -245,7 +245,7 @@ public sealed class DateTimeCalendarAddFunctionalTests
         var anchor = new DateTimeOffset(2024, 3, 1, 0, 0, 0, TimeSpan.FromHours(6));
         var query = context.Rows.OrderBy(row => row.Id).Select(row => (TimeSpan?)row.Zoned!.Value.Subtract(anchor));
 
-        Assert.Equal([TimeSpan.FromTicks(ticks), null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([TimeSpan.FromTicks(ticks), null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         var sql = Assert.Single(capture.Sql);
         Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? "DATEDIFF" : "SYS_EXTRACT_UTC", sql);
         Assert.Contains("Zoned", sql);
@@ -270,11 +270,11 @@ public sealed class DateTimeCalendarAddFunctionalTests
         var minimum = TimeSpan.FromDays(1000);
         var query = context.Rows.Where(row => row.Stamp.Subtract(anchor) > minimum)
             .OrderBy(row => row.Id).Select(row => (TimeSpan?)row.OptionalStamp!.Value.Subtract(anchor));
-        Assert.Equal([TimeSpan.FromTicks(ticks), null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([TimeSpan.FromTicks(ticks), null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Contains((object)minimum.Ticks, capture.Parameters[0]);
         anchor = new DateTime(1900, 1, 1);
         minimum = -minimum;
-        Assert.Equal([TimeSpan.FromTicks(ticks), null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([TimeSpan.FromTicks(ticks), null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Contains((object)minimum.Ticks, capture.Parameters[1]);
         Assert.Equal(capture.Sql[0], capture.Sql[1]);
     }
@@ -298,12 +298,12 @@ public sealed class DateTimeCalendarAddFunctionalTests
         var hours = 0.5;
         var query = context.Rows.Where(row => row.Clock.AddHours(hours).AddMinutes(hours).Ticks > 0)
             .OrderBy(row => row.Id).Select(row => (TimeOnly?)row.OptionalClock!.Value.Add(amount));
-        Assert.Equal([expected, null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([expected, null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Contains((object)long.MaxValue, capture.Parameters[0]);
         Assert.Contains((object)hours, capture.Parameters[0]);
         amount = TimeSpan.MinValue;
         hours = -1.25;
-        Assert.Equal([expected, null], async ? await query.ToListAsync() : query.ToList());
+        Assert.Equal([expected, null], async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList());
         Assert.Contains((object)long.MinValue, capture.Parameters[1]);
         Assert.Contains((object)hours, capture.Parameters[1]);
         Assert.Equal(capture.Sql[0], capture.Sql[1]);

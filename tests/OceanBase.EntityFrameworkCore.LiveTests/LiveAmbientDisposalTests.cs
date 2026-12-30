@@ -49,7 +49,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                             Assert.Equal(System.Data.ConnectionState.Open, native.State);
                             using (var suppressed = new TransactionScope(TransactionScopeOption.Suppress, TransactionScopeAsyncFlowOption.Enabled))
                             {
-                                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => borrowed.Set<Row>().CountAsync());
+                                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => borrowed.Set<Row>().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
                                 else Assert.Throws<InvalidOperationException>(() => borrowed.Set<Row>().Count());
                             }
                             if (complete) scope.Complete();
@@ -106,7 +106,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                             try
                             {
                                 Assert.Same(native, next.Database.GetDbConnection());
-                                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => next.Set<Row>().CountAsync());
+                                if (async) await Assert.ThrowsAsync<InvalidOperationException>(() => next.Set<Row>().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
                                 else Assert.Throws<InvalidOperationException>(() => next.Set<Row>().Count());
                             }
                             finally
@@ -161,7 +161,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                         try
                         {
                             inner.Add(new Row { Id = 1 });
-                            Assert.Equal(1, async ? await inner.SaveChangesAsync() : inner.SaveChanges());
+                            Assert.Equal(1, async ? await inner.SaveChangesAsync(TestContext.Current.CancellationToken) : inner.SaveChanges());
                         }
                         finally
                         {
@@ -200,7 +200,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                         {
                             var first = factory.CreateDbContext();
                             first.Add(new Row { Id = 1 });
-                            Assert.Equal(1, async ? await first.SaveChangesAsync() : first.SaveChanges());
+                            Assert.Equal(1, async ? await first.SaveChangesAsync(TestContext.Current.CancellationToken) : first.SaveChanges());
                             if (async) await first.DisposeAsync();
                             else first.Dispose();
 
@@ -210,9 +210,9 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                                 Assert.Same(first, next);
                                 try
                                 {
-                                    Assert.Equal(0, async ? await next.Set<Row>().CountAsync() : next.Set<Row>().Count());
+                                    Assert.Equal(0, async ? await next.Set<Row>().CountAsync(cancellationToken: TestContext.Current.CancellationToken) : next.Set<Row>().Count());
                                     next.Add(new Row { Id = 2 });
-                                    Assert.Equal(1, async ? await next.SaveChangesAsync() : next.SaveChanges());
+                                    Assert.Equal(1, async ? await next.SaveChangesAsync(TestContext.Current.CancellationToken) : next.SaveChanges());
                                     Assert.Equal(System.Data.ConnectionState.Closed, next.Database.GetDbConnection().State);
                                 }
                                 finally
@@ -249,7 +249,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                     var failure = await Record.ExceptionAsync(async () =>
                     {
                         using var transaction = new CommittableTransaction(new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted });
-                        if (async) await context.Database.OpenConnectionAsync();
+                        if (async) await context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken);
                         else context.Database.OpenConnection();
                         context.Database.EnlistTransaction(transaction);
                         Assert.Throws<ArgumentNullException>(() => context.Database.EnlistTransaction(null));
@@ -259,7 +259,7 @@ namespace OceanBase.EntityFrameworkCore.LiveTests
                             command.CommandText = mode == OceanBaseCompatibilityMode.MySql
                                 ? "INSERT INTO `" + context.Table + "` (`Id`) VALUES (1)"
                                 : "INSERT INTO \"" + context.Table + "\" (\"Id\") VALUES (1)";
-                            Assert.Equal(1, async ? await command.ExecuteNonQueryAsync() : command.ExecuteNonQuery());
+                            Assert.Equal(1, async ? await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken) : command.ExecuteNonQuery());
                         }
                         if (async) await context.Database.CloseConnectionAsync();
                         else context.Database.CloseConnection();

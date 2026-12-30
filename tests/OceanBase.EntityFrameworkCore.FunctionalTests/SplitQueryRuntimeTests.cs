@@ -36,7 +36,7 @@ public sealed class SplitQueryRuntimeTests
         context.ChangeTracker.QueryTrackingBehavior = tracking;
         var query = context.Set<Parent>().Include(p => p.Children).ThenInclude(c => c.Notes).Include(p => p.Tags)
             .AsSplitQuery().OrderBy(p => p.Id);
-        var result = async ? await query.ToArrayAsync() : query.ToArray();
+        var result = async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray();
         Assert.Equal(new[] { 1, 2 }, result.Select(p => p.Id));
         Assert.Equal(new[] { 11, 12 }, result[0].Children.Select(c => c.Id));
         Assert.All(result[0].Children, child => Assert.Same(result[0], child.Parent));
@@ -77,7 +77,7 @@ public sealed class SplitQueryRuntimeTests
             capture.Items.Clear();
             var query = context.Set<Parent>().Include(p => p.Children.Where(c => c.Id > 10).OrderBy(c => c.Id).Take(2))
                 .ThenInclude(c => c.Notes).Include(p => p.Tags).OrderBy(p => p.Id).Take(2);
-            var values = async ? await query.ToArrayAsync() : query.ToArray();
+            var values = async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray();
             Assert.Equal(2, values.Length);
             Assert.All(values, parent => Assert.Equal(tenant, parent.TenantId));
             Assert.Equal(2, values[0].Children.Count);
@@ -127,7 +127,7 @@ public sealed class SplitQueryRuntimeTests
         await using var context = Create(mode, capture, split: true);
         context.ChangeTracker.QueryTrackingBehavior = tracking;
         var query = context.Set<Parent>().Include(p => p.Children).AsSingleQuery().OrderBy(p => p.Id);
-        var values = async ? await query.ToArrayAsync() : query.ToArray();
+        var values = async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray();
         Assert.Equal(2, values.Length);
         Assert.Equal(new[] { 11, 12 }, values[0].Children.Select(child => child.Id));
         Assert.Empty(values[1].Children);
@@ -149,7 +149,7 @@ public sealed class SplitQueryRuntimeTests
             await using var context = Create(mode, capture, split: true);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
             var query = context.Set<Parent>().Include(p => p.Children).Include(p => p.Tags).OrderBy(p => p.Id);
-            var values = async ? await query.ToArrayAsync() : query.ToArray();
+            var values = async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray();
             Assert.Equal(emptyRoots ? 0 : 2, values.Length);
             Assert.All(values, parent => { Assert.Empty(parent.Children); Assert.Empty(parent.Tags); });
             Assert.Equal(emptyRoots ? 1 : 3, capture.Items.Count);
@@ -169,7 +169,7 @@ public sealed class SplitQueryRuntimeTests
         await using var context = Create(mode, capture, split: true, retry: true);
         context.ChangeTracker.QueryTrackingBehavior = tracking;
         var query = context.Set<Parent>().Include(p => p.Children).ThenInclude(c => c.Notes).Include(p => p.Tags).OrderBy(p => p.Id);
-        var values = async ? await query.ToArrayAsync() : query.ToArray();
+        var values = async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray();
         Assert.Equal(2, values.Length);
         Assert.Equal(new[] { 11, 12 }, values[0].Children.Select(child => child.Id));
         Assert.Single(values[0].Children[0].Notes);
@@ -195,7 +195,7 @@ public sealed class SplitQueryRuntimeTests
             var capture = new Commands { ReadFailure = error, BeforeFailure = cancel ? source.Cancel : null };
             await using var context = Create(mode, capture, split: true, retry: true);
             context.ChangeTracker.QueryTrackingBehavior = tracking;
-            if (outerLease) { if (async) await context.Database.OpenConnectionAsync(); else context.Database.OpenConnection(); }
+            if (outerLease) { if (async) await context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken); else context.Database.OpenConnection(); }
             var query = context.Set<Parent>().Include(p => p.Children).OrderBy(p => p.Id);
             var actual = async ? await Record.ExceptionAsync(() => query.ToArrayAsync(source.Token)) : Record.Exception(() => query.ToArray());
             Assert.Same(error, actual);
@@ -203,7 +203,7 @@ public sealed class SplitQueryRuntimeTests
             Assert.All(capture.Readers, reader => Assert.True(reader.Disposed));
             Assert.Equal(outerLease ? ConnectionState.Open : ConnectionState.Closed, context.Database.GetDbConnection().State);
             context.ChangeTracker.Clear();
-            var values = async ? await query.ToArrayAsync() : query.ToArray();
+            var values = async ? await query.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToArray();
             Assert.Equal(2, values[0].Children.Count);
             Assert.Equal(4, capture.Items.Count);
             if (outerLease) { if (async) await context.Database.CloseConnectionAsync(); else context.Database.CloseConnection(); }

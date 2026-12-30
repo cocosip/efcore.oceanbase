@@ -39,7 +39,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
             [101, "root", 1, null, null, null, null, "Asset"],
             [102, null, 1, 7, 3, null, null, "Document"],
             [103, "sensor", 1, null, null, 42, null, "Sensor"]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(3, rows.Count);
         Assert.Equal("root", Assert.IsType<Asset>(rows[0]).Name);
         var document = Assert.IsType<Document>(rows[1]);
@@ -58,7 +58,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         Assert.Contains("u.AssetId, u.Name, u.TenantId, u.Version, u.Pages, u.Serial, u.Reading, u.Discriminator", Unquote(command.Sql));
         Assert.Equal(new object?[] { 1 }, command.Inputs);
         capture.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(int), typeof(int), typeof(int), typeof(string)]);
-        Assert.Empty(async ? await query.ToListAsync() : query.ToList());
+        Assert.Empty(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         capture.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(int), typeof(int), typeof(string)],
             [101, "sensor", 1, null, 7, null, "Sensor"]);
         var sensors = context.Set<Asset>().OfType<Sensor>();
-        var sensor = async ? await sensors.SingleAsync() : sensors.Single();
+        var sensor = async ? await sensors.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : sensors.Single();
         Assert.Equal(7, sensor.Serial);
         Assert.Null(sensor.Reading);
         var sql = Assert.Single(capture.Items).Sql;
@@ -84,24 +84,24 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         capture.Results = Table([typeof(int), typeof(string), typeof(int), typeof(int), typeof(int), typeof(int)],
             [101, "sensor", 1, null, 7, null]);
         var equipment = context.Set<Equipment>();
-        Assert.IsType<Sensor>(async ? await equipment.SingleAsync() : equipment.Single());
+        Assert.IsType<Sensor>(async ? await equipment.SingleAsync(cancellationToken: TestContext.Current.CancellationToken) : equipment.Single());
         Assert.DoesNotContain("Discriminator", Assert.Single(capture.Items).Sql);
 
         capture.Items.Clear();
         capture.Results = Table([typeof(int)], [101]);
         var ids = context.Set<Asset>().Where(a => a is Sensor).Select(a => a.Id);
-        Assert.Equal(new[] { 101 }, async ? await ids.ToArrayAsync() : ids.ToArray());
+        Assert.Equal(new[] { 101 }, async ? await ids.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : ids.ToArray());
         Assert.Contains("SensorRows", Assert.Single(capture.Items).Sql);
         Assert.Equal(new object?[] { 1 }, capture.Items[0].Inputs);
         Assert.DoesNotContain("DocumentRows", capture.Items[0].Sql);
         capture.Items.Clear();
         context.TenantId = 2;
         capture.Results = Table([typeof(int)], [202]);
-        Assert.Equal(new[] { 202 }, async ? await ids.ToArrayAsync() : ids.ToArray());
+        Assert.Equal(new[] { 202 }, async ? await ids.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : ids.ToArray());
         Assert.Equal(new object?[] { 2 }, Assert.Single(capture.Items).Inputs);
         capture.Items.Clear();
         var unfiltered = context.Set<Asset>().IgnoreQueryFilters().Where(a => a is Sensor).Select(a => a.Id);
-        Assert.Equal(new[] { 202 }, async ? await unfiltered.ToArrayAsync() : unfiltered.ToArray());
+        Assert.Equal(new[] { 202 }, async ? await unfiltered.ToArrayAsync(cancellationToken: TestContext.Current.CancellationToken) : unfiltered.ToArray());
         Assert.Empty(Assert.Single(capture.Items).Inputs);
         Assert.DoesNotContain("WHERE", capture.Items[0].Sql);
     }
@@ -120,7 +120,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
             [101, "sensor", 1, null, 7, 2, 11, 101, "one"],
             [101, "sensor", 1, null, 7, 2, 12, 101, "two"],
             [102, null, 1, null, 8, null, null, null, null]);
-        var rows = async ? await query.ToListAsync() : query.ToList();
+        var rows = async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(2, rows.Count);
         Assert.Equal(new[] { "one", "two" }, rows[0].Attachments.Select(a => a.Text));
         Assert.All(rows[0].Attachments, a => Assert.Same(rows[0], a.Sensor));
@@ -145,7 +145,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
             new Sensor { Id = 103, Name = "sensor", TenantId = 1, Serial = 42, Reading = 2 }];
         context.AddRange(assets);
         Assert.All(assets, a => Assert.False(context.Entry(a).Property(r => r.Id).IsTemporary));
-        Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new[] { "DocumentRows", "RootRows", "SensorRows" }, capture.Items.Select(c => c.Table).Order());
         Assert.All(capture.Items, c => Assert.StartsWith("INSERT INTO", c.Sql));
         foreach (var asset in assets) Assert.Contains(capture.Items, c => c.Inputs.Contains(asset.Id) && c.Inputs.Contains(asset.Name));
@@ -154,14 +154,14 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         capture.Items.Clear();
         foreach (var asset in assets) asset.Name = "changed";
         ((Sensor)assets[2]).Reading = null;
-        Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.All(capture.Items, c => Assert.StartsWith("UPDATE", c.Sql));
         Assert.Contains(capture.Items, c => c.Table == "SensorRows" && c.Inputs.Contains(DBNull.Value) && c.Sql.Contains("IS NULL"));
         Assert.Contains(capture.Items, c => c.Table == "DocumentRows" && c.Inputs.Contains(7));
         AssertAutomaticCommit(Native(context), capture);
         capture.Items.Clear();
         context.RemoveRange(assets);
-        Assert.Equal(3, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(3, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new[] { "DocumentRows", "RootRows", "SensorRows" }, capture.Items.Select(c => c.Table).Order());
         Assert.All(capture.Items, c => Assert.StartsWith("DELETE FROM", c.Sql));
         Assert.Empty(context.ChangeTracker.Entries());
@@ -183,7 +183,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
             sensor.Name = "changed";
             sensor.Version = 8;
             context.Add(new Document { Id = 102, Name = "other", TenantId = 1 });
-            var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<DbUpdateConcurrencyException>(() => context.SaveChanges());
             Assert.Same(sensor, Assert.Single(error.Entries).Entity);
             Assert.Equal(EntityState.Modified, context.Entry(sensor).State);
@@ -208,7 +208,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         var failure = new InvalidOperationException("Synthetic second concrete insert failure.");
         Native(context).WriteFailure = failure;
         context.AddRange(new Asset { Id = 101 }, new Document { Id = 102 });
-        var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync())
+        var error = async ? await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<DbUpdateException>(() => context.SaveChanges());
         Assert.Same(failure, error.InnerException);
         Assert.Equal(2, capture.Items.Count);
@@ -229,7 +229,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         Assert.NotEqual(Guid.Empty, second.Id);
         Assert.NotEqual(first.Id, second.Id);
         Assert.False(context.Entry(first).Property(a => a.Id).IsTemporary);
-        Assert.Equal(2, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(2, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(2, capture.Items.Count);
         Assert.DoesNotContain(capture.Items, c => c.Sql.Contains("SELECT") || c.Sql.Contains("RETURNING"));
         Assert.All(capture.Items, c => Assert.Single(c.Inputs));
@@ -245,7 +245,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
             var capture = new Commands();
             await using var context = new GuidContext(Options(mode, capture), generation);
             context.Add(new GuidLeaf());
-            var error = async ? await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync())
+            var error = async ? await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
                 : Assert.Throws<NotSupportedException>(() => context.SaveChanges());
             Assert.Contains("ValueGeneratedNever", error.Message);
             Assert.Empty(capture.Items);
@@ -271,18 +271,18 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         await using var context = new CompositeContext(Options(mode, capture));
         var leaf = new CompositeLeaf { Id = 101, TenantId = 2, Value = 3 };
         context.Add(leaf);
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new object?[] { 101, 2, 3 }, Assert.Single(capture.Items).Inputs);
         Assert.Equal("CompositeLeaves", capture.Items[0].Table);
         Assert.DoesNotContain("RETURNING", capture.Items[0].Sql);
         capture.Items.Clear();
         leaf.Value = 4;
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new object?[] { 4, 101, 2 }, Assert.Single(capture.Items).Inputs);
         Assert.Contains("TenantId", capture.Items[0].Sql);
         capture.Items.Clear();
         context.Remove(leaf);
-        Assert.Equal(1, async ? await context.SaveChangesAsync() : context.SaveChanges());
+        Assert.Equal(1, async ? await context.SaveChangesAsync(TestContext.Current.CancellationToken) : context.SaveChanges());
         Assert.Equal(new object?[] { 101, 2 }, Assert.Single(capture.Items).Inputs);
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Empty(Native(context).Transactions);
@@ -306,7 +306,7 @@ public sealed class TpcRuntimeTests(ITestOutputHelper output)
         await using var context = Create(mode, capture, generated: true);
         context.Add(new Ordinary { Id = 1 });
         context.Add(new Sensor { Name = "unsafe", TenantId = 1, Serial = 7 });
-        var error = async ? await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync())
+        var error = async ? await Assert.ThrowsAsync<NotSupportedException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken))
             : Assert.Throws<NotSupportedException>(() => context.SaveChanges());
         Assert.Contains("ValueGeneratedNever", error.Message);
         Assert.Contains("Guid", error.Message);

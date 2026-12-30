@@ -125,7 +125,7 @@ public sealed class NonnumericAggregateTests
             needle = current;
             threshold = threshold.AddDays(3);
             capture.Sql.Clear(); capture.Inputs.Clear();
-            var result = Assert.Single(async ? await query.ToListAsync() : query.ToList());
+            var result = Assert.Single(async ? await query.ToListAsync(cancellationToken: TestContext.Current.CancellationToken) : query.ToList());
             Assert.Equal(new string('a', 16), result.MinText); Assert.Equal(new string('z', 16), result.MaxText);
             Assert.Equal(stamp, result.MinStamp); Assert.Equal(stamp.AddDays(1), result.MaxStamp);
             Assert.Contains(capture.Inputs, parameter => Equals(parameter.Value, "x" + current));
@@ -146,10 +146,10 @@ public sealed class NonnumericAggregateTests
         await using var context = new InvalidContext(Options<InvalidContext>(mode, capture), mode);
         if (async)
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MinAsync(row => row.Text));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MaxAsync(row => row.Stamp));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MinAsync(row => row.Numeric));
-            if (mode == OceanBaseCompatibilityMode.Oracle) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MaxAsync(row => row.Lob));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MinAsync(row => row.Text, cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MaxAsync(row => row.Stamp, cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MinAsync(row => row.Numeric, cancellationToken: TestContext.Current.CancellationToken));
+            if (mode == OceanBaseCompatibilityMode.Oracle) await Assert.ThrowsAsync<InvalidOperationException>(() => context.Rows.MaxAsync(row => row.Lob, cancellationToken: TestContext.Current.CancellationToken));
         }
         else
         {

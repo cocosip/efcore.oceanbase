@@ -58,7 +58,7 @@ public sealed class BooleanCollectionRootTests
                 table.Rows.Add(DBNull.Value);
             }
 
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(input.Length == 0 ? [] : new bool?[] { true, false, null }, result);
             var sql = Assert.Single(capture.Sql);
             Assert.Equal(input.Length == 0, sql.Contains("WHERE 1 = 0", StringComparison.Ordinal));
@@ -93,7 +93,7 @@ public sealed class BooleanCollectionRootTests
         bool?[] values = [true, false, true];
         var query = context.ConvertedRows.SelectMany(row => values.Where(value => value != row.Flag));
 
-        var result = async ? await query.ToListAsync() : query.ToList();
+        var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Equal(new bool?[] { true, false, null }, result);
         Assert.Contains(mode == OceanBaseCompatibilityMode.MySql ? " AS SIGNED)" : " AS NUMBER)",
             Assert.Single(capture.Sql));
@@ -106,7 +106,7 @@ public sealed class BooleanCollectionRootTests
         capture.Inputs.Clear();
         capture.Sql.Clear();
         table.Rows.Clear();
-        var empty = async ? await query.ToListAsync() : query.ToList();
+        var empty = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
         Assert.Empty(empty);
         Assert.Empty(capture.Inputs);
         Assert.Contains("WHERE 1 = 0", Assert.Single(capture.Sql));
@@ -133,7 +133,7 @@ public sealed class BooleanCollectionRootTests
             values = input;
             capture.Inputs.Clear();
             capture.Sql.Clear();
-            var result = async ? await query.ToListAsync() : query.ToList();
+            var result = async ? await query.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : query.ToList();
             Assert.Equal(new bool?[] { true, false, null }, result);
             var sql = Assert.Single(capture.Sql);
             Assert.DoesNotContain("JSON", sql, StringComparison.OrdinalIgnoreCase);
@@ -156,7 +156,7 @@ public sealed class BooleanCollectionRootTests
         var convertedQuery = convertedContext.ConvertedRows
             .Where(row => EF.Parameter(convertedValues).Contains(row.Flag))
             .Select(row => row.Flag);
-        var convertedResult = async ? await convertedQuery.ToListAsync() : convertedQuery.ToList();
+        var convertedResult = async ? await convertedQuery.ToListAsync(cancellationToken: Xunit.TestContext.Current.CancellationToken) : convertedQuery.ToList();
         Assert.Equal(new bool?[] { true, false, null }, convertedResult);
         Assert.All(convertedCapture.Inputs, parameter => Assert.Equal(
             mode == OceanBaseCompatibilityMode.MySql ? DbType.Boolean : DbType.Decimal, parameter.DbType));
