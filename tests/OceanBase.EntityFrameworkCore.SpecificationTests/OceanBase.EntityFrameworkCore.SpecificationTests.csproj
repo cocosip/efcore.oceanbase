@@ -12,6 +12,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational.Specification.Tests" Version="[8.0.0,9.0.0)" />
+    <!-- Central package management is off here, so keep the vulnerable transitive dependencies
+         pinned to the same patched versions as the root central package configuration. -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
     <!-- Service the official specification package's Xml/Pkcs test dependencies without changing the provider. -->
     <PackageReference Include="System.Security.Cryptography.Xml" Version="[8.0.5,9.0.0)" />
     <PackageReference Include="xunit" Version="2.9.3" />
