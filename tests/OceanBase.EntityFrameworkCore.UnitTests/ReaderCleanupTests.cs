@@ -63,7 +63,7 @@ namespace OceanBase.EntityFrameworkCore.UnitTests
             Assert.True(reader.Read());
             var actual = async ? await Record.ExceptionAsync(() => reader.DisposeAsync().AsTask()) : Record.Exception(reader.Dispose);
             Assert.Same(primary, actual);
-            Assert.Same(cleanup, actual.Data["OceanBase.ReaderCleanupError"]);
+            Assert.Same(cleanup, Assert.IsType<InvalidOperationException>(actual).Data["OceanBase.ReaderCleanupError"]);
             Assert.True(inner.IsClosed);
             Assert.Equal(2, inner.Reads);
             if (async) await reader.DisposeAsync(); else reader.Dispose();
